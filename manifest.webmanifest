@@ -1,7 +1,7 @@
 {
- "name": "TASSO'",
+ "name": "TASSO' DOC/SCAN manager",
  "short_name": "TASSO'",
- "description": "TASSO' : scan de documents, photos d'identité (IRCC, DV, Schengen), appareil photo intelligent et QR codes.",
+ "description": "TASSO' DOC/SCAN manager : scan de documents, photos d'identité (IRCC, DV, Schengen), conversion et signature, et TASSO' PDF pour lire, annoter, organiser, remplir, signer et protéger les PDF.",
  "lang": "fr",
  "start_url": "./index.html",
  "scope": "./",
@@ -57,5 +57,40 @@
     }
    ]
   }
- }
+ },
+ "shortcuts": [
+  {
+   "name": "TASSO' PDF",
+   "short_name": "TASSO' PDF",
+   "description": "Lire et éditer des PDF",
+   "url": "./pdf.html",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Scanner un document",
+   "short_name": "Scanner",
+   "url": "./index.html",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "file_handlers": [
+  {
+   "action": "./pdf.html",
+   "accept": {
+    "application/pdf": [
+     ".pdf"
+    ]
+   }
+  }
+ ]
 }
