@@ -292,6 +292,17 @@ html.embed #sbZoom{display:flex;flex-wrap:wrap;align-items:center;gap:4px;paddin
 html.embed #sbZoom .zl{width:100%;color:#cfdbea;font-size:11px;padding-left:2px}
 html.embed #sbZoom button{flex:1 1 26px;min-width:26px;height:34px;border:0;border-radius:8px;background:var(--gold);color:var(--navy);font-weight:800;font-size:17px}
 html.embed.sbmini #sbZoom .zl{display:none}
+
+/* v65 : barres de défilement fines (Windows) ; la barre d'outils de l'Atelier ne cache plus ses outils */
+*{scrollbar-width:thin;scrollbar-color:rgba(120,132,150,.65) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(120,132,150,.6);border-radius:4px}::-webkit-scrollbar-thumb:hover{background:rgba(150,162,180,.85)}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+#atelier .tools{scrollbar-width:none;overflow-x:hidden;width:52px;box-sizing:border-box}
+#atelier .tools::-webkit-scrollbar{display:none;width:0}
+#atelier .tool{flex:none;width:40px;height:34px;color:#eef2f7;font-family:system-ui,'Segoe UI Symbol','Segoe UI Emoji','Noto Color Emoji',sans-serif;-webkit-font-smoothing:antialiased}
+#atelier .tool svg{width:20px;height:20px}
+@media (max-height:760px){#atelier .tool{height:30px;font-size:16px}#atelier .tools{gap:1px;padding:3px 0}}
 </style>
 </head>
 <body>
@@ -375,6 +386,8 @@ html.embed.sbmini #sbZoom .zl{display:none}
 <div id="busy" class="hidden"><div class="bbox"><div class="spin"></div><div id="busyText">Traitement…</div></div></div>
 <div id="dropHint" class="hidden">Déposez vos fichiers ici</div>
 <script src="tasso-ia.js"></script>
+<script src="tasso-couleur.js"></script>
+<script src="tasso-cachet.js"></script>
 
 <script>
 /* TASSO' PDF — chiffrement PDF standard (AES-128, V4/R4) écrit pour l'application */
@@ -546,7 +559,7 @@ if (typeof module !== 'undefined') module.exports = TPCrypt;
    Conception et direction : NKENLIFACK Florent TASSO' NDOMBOU
    Développement : Claude (Anthropic), à la demande de M. TASSO'
    ===================================================================== */
-const APP = { name: "TASSO' PDF", version: '1.6 (module de TASSO\' DOC/SCAN manager)', date: 'novembre 2026' };
+const APP = { name: "TASSO' PDF", version: '1.7 (module de TASSO\' DOC/SCAN manager)', date: 'novembre 2026' };
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 function h(tag, attrs, ...kids) {
@@ -2181,6 +2194,7 @@ function showAbout() {
     ['Réunion avec TASSO\' DOC/SCAN manager (une seule application, bibliothèques partagées, passage des fichiers d\'un module à l\'autre, barre de menus et barre d\'outils, programme pour Windows)', 'Demandée par NKENLIFACK Florent TASSO\' NDOMBOU ; réalisée par Claude'],
     ['Assistant IA (corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme, supprimer le fond)', 'Demandé par NKENLIFACK Florent TASSO\' NDOMBOU ; intégré par Claude. Texte et images : Gemini (Google), Groq ou IA locale de Chrome (ordinateur) ; détourage : modèle RMBG-1.4 de BRIA AI avec Transformers.js (Hugging Face), exécuté dans l\'appareil'],
     ['Outils de texte et de paragraphe (justifier, barrer, espacement des lettres, listes, retraits, casse, rechercher / remplacer)', 'Demandés par NKENLIFACK Florent TASSO\' NDOMBOU ; programmés par Claude'],
+    ['Impression avec aperçu, zoom sur une zone, sélecteur de couleur à curseurs (TSL, RVB, CMJN), export CMJN et séparations pour l\'offset, créateur de cachets (modèles et cachet vierge)', 'Demandés par NKENLIFACK Florent TASSO\' NDOMBOU ; programmés par Claude'],
     ['Date', APP.date],
     ['Fonctionnement', 'Entièrement hors ligne : vos documents ne quittent jamais votre appareil.']
   ];
@@ -4718,6 +4732,324 @@ async function pdfIA() {
   }; }
 { const g = $('#topbar .tb-group'); if (g) g.append(h('button', { class: 'tb', title: 'Assistant IA : résumer le document, poser une question, lire une page scannée', onclick: pdfIA }, h('span', { class: 'i' }, '🤖'), h('span', { class: 'l' }, 'Assistant IA'))); }
 window.tpdfIA = () => (S.mode === 'atelier' && A.doc) ? aIA() : pdfIA();
+
+
+/* ===================== v62 : impression avec aperçu, zoom sur une zone, CMJN / séparations, cachets, mélangeur ===================== */
+const PAPERS = { a4: [595.28, 841.89, 'A4'], a5: [419.53, 595.28, 'A5'], a3: [841.89, 1190.55, 'A3'], letter: [612, 792, 'US Letter'], legal: [612, 1008, 'US Legal'] };
+async function makePrintPdf(base, o) {
+  const L = PDFLib, src = await L.PDFDocument.load(base, { ignoreEncryption: true, updateMetadata: false }), out = await L.PDFDocument.create();
+  const n = src.getPageCount(); let idx = [...Array(n).keys()];
+  if (o.pages === 'cur') idx = [Math.min(o.cur || 0, n - 1)];
+  else if (o.pages === 'range' && o.range.trim()) idx = parseRanges(o.range, n).flat();
+  else if (o.pages === 'odd') idx = idx.filter(i => i % 2 === 0); else if (o.pages === 'even') idx = idx.filter(i => i % 2 === 1);
+  if (o.reverse) idx.reverse();
+  let items;
+  if (o.color === 'color') { const emb = await out.embedPdf(src, idx); items = emb.map(e => ({ e, w: e.width, h: e.height })); }
+  else {
+    items = []; const task = pdfjsOpen(base), doc = await task.promise;
+    try {
+      for (const i of idx) {
+        busyText && busyText('Préparation en ' + (o.color === 'gray' ? 'niveaux de gris' : 'noir et blanc') + ' : page ' + (i + 1) + '…');
+        const { c, vp } = await renderDocPage(doc, i, o.color === 'bw' ? 200 : 150); const x = c.getContext('2d'), id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+        for (let p = 0; p < d.length; p += 4) { let g = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]; if (o.color === 'bw') g = g < 170 ? 0 : 255; else if (o.color === 'eco') g = 255 - (255 - g) * 0.55; d[p] = d[p + 1] = d[p + 2] = g; }
+        x.putImageData(id, 0, 0);
+        const img = await out.embedJpg(await canvasToBytes(c, 'image/jpeg', 0.85)); items.push({ img, w: vp.width * 72 / (o.color === 'bw' ? 200 : 150), h: vp.height * 72 / (o.color === 'bw' ? 200 : 150) }); c.width = 0;
+      }
+    } finally { try { task.destroy(); } catch (e) { } }
+  }
+  const per = +o.nup || 1, m = (+o.margin || 0) * 72 / 25.4, gap = per > 1 ? 8 : 0;
+  const copies = Math.max(1, Math.min(50, +o.copies || 1)), all = [];
+  for (let k = 0; k < copies; k++) all.push(...items);
+  for (let s = 0; s < all.length; s += per) {
+    const grp = all.slice(s, s + per), f = grp[0];
+    let W, H;
+    if (o.paper === 'orig' && per === 1) { W = f.w + 2 * m; H = f.h + 2 * m; }
+    else { const P = PAPERS[o.paper] || PAPERS.a4; [W, H] = [P[0], P[1]]; const pageLand = f.w > f.h;
+      let land = o.orient === 'land' || (o.orient === 'auto' && (per === 2 || per === 6 ? !pageLand : pageLand)); if (land) [W, H] = [H, W]; }
+    const pg = out.addPage([W, H]);
+    const [cols, rows] = per === 1 ? [1, 1] : per === 2 ? (W > H ? [2, 1] : [1, 2]) : per === 4 ? [2, 2] : (W > H ? [3, 2] : [2, 3]);
+    const cw = (W - 2 * m - gap * (cols - 1)) / cols, chh = (H - 2 * m - gap * (rows - 1)) / rows;
+    grp.forEach((it, j) => {
+      const col = j % cols, row = Math.floor(j / cols), cx = m + col * (cw + gap), cy = H - m - (row + 1) * chh - row * gap;
+      let sc = o.scale === 'actual' ? 1 : o.scale === 'shrink' ? Math.min(1, cw / it.w, chh / it.h) : Math.min(cw / it.w, chh / it.h);
+      if (o.scale === 'custom') sc = (+o.pct || 100) / 100;
+      const w = it.w * sc, h2 = it.h * sc, x = cx + (cw - w) / 2, y = cy + (chh - h2) / 2;
+      if (it.e) pg.drawPage(it.e, { x, y, width: w, height: h2 }); else pg.drawImage(it.img, { x, y, width: w, height: h2 });
+      if (per > 1 && o.frame) pg.drawRectangle({ x, y, width: w, height: h2, borderColor: L.rgb(0.6, 0.6, 0.6), borderWidth: 0.5 });
+    });
+  }
+  return { bytes: await out.save(), sheets: out.getPageCount() };
+}
+async function printPreview(given) {
+  if (!given && !S.pages.length) return toast('Aucun document ouvert');
+  let base;
+  try { base = await withBusy('Préparation de l\'aperçu…', async () => given || await finalBytes(false)); } catch (e) { return; }
+  if (!base) return;
+  const sel = (opts, v) => { const s = h('select', null, opts.map(([a, b]) => h('option', { value: a }, b))); s.value = v; return s; };
+  const pages = sel([['all', 'Toutes les pages'], ['cur', 'Page affichée'], ['range', 'Pages choisies…'], ['odd', 'Pages impaires (recto)'], ['even', 'Pages paires (verso)']], 'all');
+  const range = h('input', { type: 'text', placeholder: 'ex. 1-3, 5, 8-fin', style: 'width:100%;display:none' });
+  const paper = sel([['a4', 'A4'], ['a5', 'A5'], ['a3', 'A3'], ['letter', 'US Letter'], ['legal', 'US Legal'], ['orig', 'Taille d\'origine']], 'a4');
+  const orient = sel([['auto', 'Automatique'], ['port', 'Portrait'], ['land', 'Paysage']], 'auto');
+  const scale = sel([['fit', 'Ajuster à la feuille'], ['shrink', 'Réduire si trop grand'], ['actual', 'Taille réelle (100 %)'], ['custom', 'Personnalisée…']], 'fit');
+  const pct = h('input', { type: 'number', min: 10, max: 400, value: 100, style: 'width:80px;display:none' });
+  const nup = sel([['1', '1 page par feuille'], ['2', '2 pages par feuille'], ['4', '4 pages par feuille'], ['6', '6 pages par feuille']], '1');
+  const color = sel([['color', 'Couleur'], ['gray', 'Niveaux de gris'], ['eco', 'Économie d\'encre (gris clair)'], ['bw', 'Noir et blanc pur']], 'color');
+  const margin = sel([['0', 'Aucune'], ['5', '5 mm'], ['10', '10 mm'], ['15', '15 mm']], '5');
+  const copies = h('input', { type: 'number', min: 1, max: 50, value: 1, style: 'width:70px' });
+  const frame = h('input', { type: 'checkbox' }), rev = h('input', { type: 'checkbox' });
+  const prev = h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-start;background:#5b6676;padding:12px;border-radius:10px;min-height:220px;max-height:46vh;overflow:auto' });
+  const info = h('div', { class: 'note2', style: 'margin-top:6px' });
+  let cur = null, seq = 0;
+  const opts = () => ({ pages: pages.value, range: range.value, cur: S.cur || 0, paper: paper.value, orient: orient.value, scale: scale.value, pct: pct.value, nup: nup.value, color: color.value, margin: margin.value, copies: copies.value, frame: frame.checked, reverse: rev.checked });
+  async function refresh() {
+    const my = ++seq; range.style.display = pages.value === 'range' ? '' : 'none'; pct.style.display = scale.value === 'custom' ? '' : 'none';
+    prev.innerHTML = '<div style="color:#fff;padding:30px">Préparation de l\'aperçu…</div>';
+    try {
+      const r = await makePrintPdf(base, opts()); if (my !== seq) return; cur = r;
+      const task = pdfjsOpen(r.bytes), doc = await task.promise; prev.innerHTML = '';
+      const nShow = Math.min(doc.numPages, 12);
+      for (let i = 0; i < nShow; i++) { if (my !== seq) break; const pg = await doc.getPage(i + 1), vp0 = pg.getViewport({ scale: 1 }), k = Math.min(190 / vp0.width, 230 / vp0.height), vp = pg.getViewport({ scale: k * (devicePixelRatio || 1) });
+        const c = h('canvas', { style: `width:${vp0.width * k}px;height:${vp0.height * k}px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)` }); c.width = vp.width; c.height = vp.height;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise;
+        prev.append(h('div', { style: 'text-align:center;color:#fff;font-size:11px' }, c, h('div', null, 'Feuille ' + (i + 1)))); }
+      task.destroy();
+      info.textContent = r.sheets + ' feuille(s) à imprimer' + (r.sheets > nShow ? ' (aperçu des ' + nShow + ' premières)' : '') + '.';
+    } catch (e) { if (my === seq) { prev.innerHTML = ''; prev.append(h('div', { style: 'color:#fff;padding:20px' }, 'Aperçu impossible : ' + (e.message || e))); cur = null; } }
+  }
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(refresh, 250); };
+  [pages, range, paper, orient, scale, pct, nup, color, margin, copies, frame, rev].forEach(e => { e.addEventListener('change', later); e.addEventListener('input', later); });
+  const row = (l, ...e) => h('div', { class: 'row', style: 'gap:6px;align-items:center;flex-wrap:wrap' }, h('label', { style: 'min-width:130px' }, l), ...e);
+  const body = h('div', null, prev, info,
+    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 14px;margin-top:8px' },
+      row('Pages', pages, range), row('Papier', paper), row('Orientation', orient), row('Mise à l\'échelle', scale, pct), row('Pages par feuille', nup), row('Couleur', color), row('Marges', margin), row('Copies', copies),
+      h('label', { class: 'chk' }, frame, 'Cadre autour de chaque page (2, 4, 6 par feuille)'), h('label', { class: 'chk' }, rev, 'Ordre inverse (dernière page d\'abord)')),
+    h('p', { class: 'kbd' }, 'L\'aperçu montre exactement les feuilles envoyées à l\'imprimante. Dans la fenêtre d\'impression qui suit, gardez l\'échelle « 100 % / Taille réelle » et les marges « Aucune » pour ne pas réduire une seconde fois.'));
+  setTimeout(refresh, 30);
+  const r = await modal('🖨 Imprimer — aperçu', body, [{ label: 'Annuler', cls: 'sec2', value: null }, { label: '💾 Enregistrer ce PDF', cls: 'sec2', value: 'save' }, { label: '📤 Partager', cls: 'sec2', value: 'share' }, { label: '🖨 Imprimer', value: 'print' }], { wide: true, noFocus: true });
+  if (!r) return;
+  if (!cur) { await withBusy('Préparation…', async () => { cur = await makePrintPdf(base, opts()); }); if (!cur) return; }
+  const name = (S.name ? baseName(S.name) : 'document') + '_impression.pdf';
+  if (r === 'save') return download(cur.bytes, name);
+  if (r === 'share') { const f = new File([cur.bytes], name, { type: 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { } } else download(cur.bytes, name); return; }
+  printBytes(cur.bytes, name);
+}
+function printBytes(b, name) {
+  const url = URL.createObjectURL(new Blob([b], { type: 'application/pdf' }));
+  if (coarse) { const f = new File([b], name, { type: 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { toast('Choisissez « Imprimer » ou l\'application de votre imprimante dans le menu de partage.'); navigator.share({ files: [f] }).catch(() => { }); return; } const w = window.open(url, '_blank'); if (!w) download(b, name); toast('Utilisez le menu « Imprimer » du lecteur qui s\'ouvre.'); return; }
+  const f = h('iframe', { style: 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0', src: url });
+  document.body.append(f);
+  f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } }, 300); };
+  setTimeout(() => f.remove(), 180000);
+}
+printDoc = printPreview;
+{ const b = $('#btnPrint'); if (b) b.onclick = () => printPreview(); }
+
+/* ---- zoom sur une zone (lecture) ---- */
+function zoneZoom() {
+  if (S.mode === 'atelier' && A.doc) { aSetTool('zoom'); toast('Tracez un rectangle autour de la zone à agrandir (un simple clic agrandit, Alt+clic réduit)'); return; }
+  if (!S.pages.length) return toast('Aucun document ouvert');
+  const v = $('#viewer'), r0 = v.getBoundingClientRect();
+  const ov = h('div', { style: `position:fixed;left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;z-index:900;cursor:crosshair;touch-action:none;background:rgba(19,35,58,.08)` });
+  const box = h('div', { style: 'position:absolute;border:2px dashed #e0a526;background:rgba(224,165,38,.15);display:none;pointer-events:none' });
+  const tip = h('div', { style: 'position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#13233a;color:#fff;padding:7px 12px;border-radius:8px;font:600 13px system-ui;pointer-events:none' }, 'Tracez un rectangle autour de la zone à agrandir · Échap pour annuler');
+  ov.append(box, tip); document.body.append(ov);
+  let s = null;
+  const end = () => { ov.remove(); document.removeEventListener('keydown', key, true); };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
+  document.addEventListener('keydown', key, true);
+  ov.onpointerdown = e => { s = [e.clientX, e.clientY]; try { ov.setPointerCapture(e.pointerId); } catch (er) { } box.style.display = 'block'; tip.style.display = 'none'; };
+  ov.onpointermove = e => { if (!s) return; const x0 = Math.min(s[0], e.clientX) - r0.left, y0 = Math.min(s[1], e.clientY) - r0.top; Object.assign(box.style, { left: x0 + 'px', top: y0 + 'px', width: Math.abs(e.clientX - s[0]) + 'px', height: Math.abs(e.clientY - s[1]) + 'px' }); };
+  ov.onpointerup = e => {
+    if (!s) return; const x0 = Math.min(s[0], e.clientX), y0 = Math.min(s[1], e.clientY), w = Math.abs(e.clientX - s[0]), hh = Math.abs(e.clientY - s[1]); end();
+    const cx = x0 + w / 2, cy = y0 + hh / 2;
+    const wrap = [...$$('#pages .pw')].find(p => { const r = p.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; });
+    if (!wrap) return toast('Tracez le rectangle sur une page', true);
+    const wr = wrap.getBoundingClientRect(), relX = (cx - wr.left) / wr.width, relY = (cy - wr.top) / wr.height;
+    const f = w < 12 || hh < 12 ? 2 : Math.min((r0.width - 30) / w, (r0.height - 30) / hh);
+    const uid = wrap.dataset.uid;
+    setZoom(S.zoom * f);
+    setTimeout(() => { const w2 = $(`#pages .pw[data-uid="${uid}"]`); if (!w2) return; const b = w2.getBoundingClientRect(), vr = v.getBoundingClientRect();
+      v.scrollLeft += (b.left + relX * b.width) - (vr.left + vr.width / 2); v.scrollTop += (b.top + relY * b.height) - (vr.top + vr.height / 2); }, 80);
+  };
+}
+{ const z = $('#zPage'); if (z && !$('#zZone')) z.after(h('button', { class: 'tb', id: 'zZone', title: 'Zoom sur une zone : tracez un rectangle', onclick: zoneZoom }, '🔎')); }
+{ const sbz = document.querySelector('#sbZoom'); if (sbz && !sbz.querySelector('[data-z="zZone"]')) sbz.append(h('button', { 'data-z': 'zZone', title: 'Zoom sur une zone : tracez un rectangle' }, '🔎')); }
+window.tpdfZone = zoneZoom; window.tpdfPrint = () => printPreview();
+
+/* ---- zoom sur une zone (Atelier) : l'outil Zoom accepte un rectangle ---- */
+{ const _d = aDown; aDown = function (e) {
+    if (A.doc && A.tool === 'zoom' && e.button !== 1 && !aSpace && aPtrs.size === 0) { const ev = aEvt(e); try { $('#aOv').setPointerCapture(e.pointerId); } catch (er) { } aPtrs.set(e.pointerId, [ev.sx, ev.sy]); aOp = { k: 'zrect', s: [ev.sx, ev.sy], e: [ev.sx, ev.sy], alt: e.altKey || e.shiftKey }; return; }
+    return _d.apply(this, arguments); };
+  const _m = aMove; aMove = function (e) { if (aOp && aOp.k === 'zrect') { const ev = aEvt(e); aOp.e = [ev.sx, ev.sy]; zrBox(aOp); return; } return _m.apply(this, arguments); };
+  const _u = aUp; aUp = function (e) {
+    if (aOp && aOp.k === 'zrect') { const o = aOp; aOp = null; aPtrs.delete(e.pointerId); zrBox(null);
+      const w = Math.abs(o.e[0] - o.s[0]), hh = Math.abs(o.e[1] - o.s[1]);
+      if (w < 10 || hh < 10) { aZoomAt(o.alt ? 1 / 1.5 : 1.5, o.s[0], o.s[1]); return; }
+      const [sw, sh] = aStageSize(), f = Math.min(sw / w, sh / hh) * 0.95, cx = (o.s[0] + o.e[0]) / 2, cy = (o.s[1] + o.e[1]) / 2;
+      const [dx, dy] = toDoc(cx, cy); A.z = clamp(A.z * f, 0.03, 40); A.ox = sw / 2 - dx * A.z; A.oy = sh / 2 - dy * A.z; aRender(); if (typeof aRenderRulers === 'function') aRenderRulers(); return; }
+    return _u.apply(this, arguments); };
+  const ov = $('#aOv'); if (ov) { ov.removeEventListener('pointerdown', _d); }
+}
+function zrBox(o) {
+  let b = document.getElementById('aZR'); const ov = $('#aOv'); if (!ov) return;
+  if (!o) { if (b) b.remove(); return; }
+  if (!b) { b = h('div', { id: 'aZR', style: 'position:absolute;border:2px dashed #e0a526;background:rgba(224,165,38,.15);pointer-events:none;z-index:5' }); ov.parentElement.append(b); }
+  const x0 = Math.min(o.s[0], o.e[0]) + ov.offsetLeft, y0 = Math.min(o.s[1], o.e[1]) + ov.offsetTop;
+  Object.assign(b.style, { left: x0 + 'px', top: y0 + 'px', width: Math.abs(o.e[0] - o.s[0]) + 'px', height: Math.abs(o.e[1] - o.s[1]) + 'px' });
+}
+
+/* ---- CMJN : PDF quadrichromie et séparations pour l'offset ---- */
+function toCmyk(d, n, o) {
+  const out = new Uint8Array(n * 4), gcr = o.gcr, lim = o.limit / 100 * 255; let maxT = 0;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const a = d[p + 3] / 255, r = (d[p] * a + 255 * (1 - a)) / 255, g = (d[p + 1] * a + 255 * (1 - a)) / 255, b = (d[p + 2] * a + 255 * (1 - a)) / 255;
+    let c = 1 - r, m = 1 - g, y = 1 - b; const kmax = Math.min(c, m, y), k = kmax * gcr;
+    if (k < 1) { c = (c - k) / (1 - k); m = (m - k) / (1 - k); y = (y - k) / (1 - k); } else c = m = y = 0;
+    let C = c * 255, M = m * 255, Y = y * 255, K = k * 255; const tot = C + M + Y + K;
+    if (tot > lim) { const f = Math.max(0, (lim - K) / Math.max(1, C + M + Y)); C *= f; M *= f; Y *= f; }
+    out[p] = C; out[p + 1] = M; out[p + 2] = Y; out[p + 3] = K; const t2 = C + M + Y + K; if (t2 > maxT) maxT = t2;
+  }
+  out.maxTac = Math.round(maxT / 255 * 100); return out;
+}
+function cmykPreview(cm, w, hh, plate) {
+  const c = newCanvas(w, hh), x = c.getContext('2d'), id = x.createImageData(w, hh), d = id.data;
+  for (let p = 0; p < cm.length; p += 4) {
+    const C = cm[p] / 255, M = cm[p + 1] / 255, Y = cm[p + 2] / 255, K = cm[p + 3] / 255;
+    let r, g, b;
+    if (plate === 'c') { r = 1 - C; g = 1 - C * 0.3; b = 1 - C * 0.05; } else if (plate === 'm') { r = 1 - M * 0.08; g = 1 - M; b = 1 - M * 0.45; } else if (plate === 'y') { r = 1 - Y * 0.02; g = 1 - Y * 0.06; b = 1 - Y; } else if (plate === 'k') { r = g = b = 1 - K; }
+    else { r = (1 - C) * (1 - K); g = (1 - M) * (1 - K); b = (1 - Y) * (1 - K); }
+    d[p] = r * 255; d[p + 1] = g * 255; d[p + 2] = b * 255; d[p + 3] = 255;
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+async function buildCmykPdf(rasters, o) {
+  const L = PDFLib, out = await L.PDFDocument.create(), font = await out.embedFont(L.StandardFonts.Helvetica);
+  out.setTitle((o.title || 'Document') + (o.mode === 'sep' ? ' — séparations CMJN' : ' — CMJN'));
+  out.setCreator('TASSO\' PDF'); out.setProducer('TASSO\' PDF (pdf-lib)');
+  const mk = o.marks ? 34 : 0, plates = [['c', 'CYAN', [1, 0, 0, 0]], ['m', 'MAGENTA', [0, 1, 0, 0]], ['y', 'JAUNE', [0, 0, 1, 0]], ['k', 'NOIR', [0, 0, 0, 1]]];
+  let maxTac = 0;
+  for (let i = 0; i < rasters.length; i++) {
+    const R = rasters[i]; busyText('CMJN : page ' + (i + 1) + ' / ' + rasters.length + '…'); await sleep(10);
+    const x = R.c.getContext('2d'), w = R.c.width, hh = R.c.height, d = x.getImageData(0, 0, w, hh).data, cm = toCmyk(d, w * hh, o); maxTac = Math.max(maxTac, cm.maxTac);
+    const sheets = o.mode === 'sep' ? plates : [[null, 'CMJN', [1, 1, 1, 1]]];
+    for (const [pl, label, reg] of sheets) {
+      const pg = out.addPage([R.wPt + 2 * mk, R.hPt + 2 * mk]);
+      let ref;
+      if (!pl) ref = out.context.register(out.context.flateStream(cm, { Type: 'XObject', Subtype: 'Image', Width: w, Height: hh, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8 }));
+      else { const k = 'cmyk'.indexOf(pl), g = new Uint8Array(w * hh); for (let p = 0, j = k; p < g.length; p++, j += 4) g[p] = 255 - cm[j]; ref = out.context.register(out.context.flateStream(g, { Type: 'XObject', Subtype: 'Image', Width: w, Height: hh, ColorSpace: 'DeviceGray', BitsPerComponent: 8 })); }
+      const nm = pg.node.newXObject('ImT', ref);
+      pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(R.wPt, 0, 0, R.hPt, mk, mk), L.drawObject(nm), L.popGraphicsState());
+      if (mk) {
+        const col = pl ? L.grayscale(0) : L.cmyk(...reg), W = R.wPt + 2 * mk, H = R.hPt + 2 * mk, t = 0.5, len = 18, off = 6;
+        [[mk, mk], [mk + R.wPt, mk], [mk, mk + R.hPt], [mk + R.wPt, mk + R.hPt]].forEach(([cx, cy]) => {
+          const sx = cx === mk ? -1 : 1, sy = cy === mk ? -1 : 1;
+          pg.drawLine({ start: { x: cx + sx * off, y: cy }, end: { x: cx + sx * (off + len), y: cy }, thickness: t, color: col });
+          pg.drawLine({ start: { x: cx, y: cy + sy * off }, end: { x: cx, y: cy + sy * (off + len) }, thickness: t, color: col });
+        });
+        [[W / 2, mk / 2], [W / 2, H - mk / 2], [mk / 2, H / 2], [W - mk / 2, H / 2]].forEach(([cx, cy]) => {
+          pg.drawCircle({ x: cx, y: cy, size: 6, borderColor: col, borderWidth: t });
+          pg.drawLine({ start: { x: cx - 9, y: cy }, end: { x: cx + 9, y: cy }, thickness: t, color: col });
+          pg.drawLine({ start: { x: cx, y: cy - 9 }, end: { x: cx, y: cy + 9 }, thickness: t, color: col });
+        });
+        pg.drawText((o.title || 'Document') + '  —  page ' + (i + 1) + '  —  ' + label + '  —  ' + new Date().toLocaleDateString('fr-FR'), { x: mk + 30, y: 8, size: 6.5, font, color: col });
+        if (!pl) [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0], [0, 1, 1, 0], [1, 0, 1, 0]].forEach((q, j) => pg.drawRectangle({ x: W - mk - 7 * 12 + j * 12, y: 6, width: 11, height: 11, color: L.cmyk(...q) }));
+      }
+    }
+    R.c.width = 0;
+  }
+  return { bytes: await out.save({ useObjectStreams: false }), maxTac };
+}
+async function cmykDialog(getRasters, title, count) {
+  const dpi = h('select', null, [150, 200, 300].map(v => h('option', { value: v }, v + ' ppp' + (v === 300 ? ' (qualité imprimerie)' : '')))); dpi.value = coarse ? 200 : 300;
+  const mode = h('select', null, h('option', { value: 'comp' }, 'PDF CMJN composite (quadrichromie, pour l\'imprimeur)'), h('option', { value: 'sep' }, 'Séparations : 4 plaques C, M, J, N (une page par couleur)'));
+  const gcr = h('select', null, [[1, 'Forte (noir maximal, gris stables)'], [0.6, 'Moyenne (conseillée)'], [0.3, 'Légère (couleurs plus riches)']].map(([v, l]) => h('option', { value: v }, l))); gcr.value = 0.6;
+  const limit = h('select', null, [[300, '300 % (papier couché, offset)'], [280, '280 %'], [260, '260 % (papier non couché)'], [240, '240 % (papier journal)'], [400, 'Aucune limite']].map(([v, l]) => h('option', { value: v }, l))); limit.value = 300;
+  const marks = h('input', { type: 'checkbox' }); marks.checked = true;
+  const pv = h('div', { style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px' }), tac = h('div', { class: 'note2' });
+  async function preview() {
+    pv.innerHTML = '<div class="note2">Calcul de l\'aperçu…</div>';
+    try {
+      const rs = await getRasters(60, true); const R = rs[0]; if (!R) { pv.innerHTML = ''; return; }
+      const cm = toCmyk(R.c.getContext('2d').getImageData(0, 0, R.c.width, R.c.height).data, R.c.width * R.c.height, { gcr: +gcr.value, limit: +limit.value });
+      pv.innerHTML = '';
+      [['all', 'Résultat'], ['c', 'Cyan'], ['m', 'Magenta'], ['y', 'Jaune'], ['k', 'Noir']].forEach(([p, l]) => { const c = cmykPreview(cm, R.c.width, R.c.height, p); c.style.cssText = 'width:100%;border:1px solid #ccd;border-radius:4px;background:#fff'; pv.append(h('div', { style: 'text-align:center;font-size:11px' }, c, l)); });
+      tac.textContent = 'Encrage maximal sur la page 1 : ' + cm.maxTac + ' % (limite choisie : ' + limit.value + ' %).';
+    } catch (e) { pv.innerHTML = ''; tac.textContent = 'Aperçu impossible : ' + (e.message || e); }
+  }
+  [gcr, limit].forEach(e => e.onchange = preview); setTimeout(preview, 30);
+  const row = (l, e) => h('div', { class: 'row' }, h('label', null, l), e);
+  const body = h('div', null, row('Fichier', mode), row('Résolution', dpi), row('Génération du noir', gcr), row('Encrage maximal', limit), h('label', { class: 'chk' }, marks, 'Traits de coupe, repères de repérage et barre de couleurs'),
+    h('h4', { style: 'margin:10px 0 2px' }, 'Aperçu des plaques (page 1)'), pv, tac,
+    h('p', { class: 'kbd' }, 'Conversion RVB → CMJN simple (sans profil ICC) : demandez à l\'imprimeur son profil (Fogra39, Fogra51…) pour une épreuve exacte. Les pages sont converties en image à la résolution choisie ; le texte noir pur est imprimé avec la seule plaque Noir. ' + count + ' page(s).'));
+  const r = await modal('🎨 Export pour l\'imprimerie (CMJN)', body, [{ label: 'Annuler', cls: 'sec2', value: null }, { label: '📤 Partager', cls: 'sec2', value: 'share' }, { label: '⬇️ Télécharger', value: 'dl' }], { wide: true, noFocus: true });
+  if (!r) return;
+  await withBusy('Conversion CMJN…', async () => {
+    const rs = await getRasters(+dpi.value, false);
+    const res = await buildCmykPdf(rs, { mode: mode.value, gcr: +gcr.value, limit: +limit.value, marks: marks.checked, title });
+    const name = (title || 'document').replace(/[^\w\-]+/g, '_') + (mode.value === 'sep' ? '_separations_CMJN.pdf' : '_CMJN.pdf');
+    if (r === 'share') { const f = new File([res.bytes], name, { type: 'application/pdf' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } }
+    download(res.bytes, name); toast('PDF ' + (mode.value === 'sep' ? 'des séparations' : 'CMJN') + ' prêt (encrage maximal ' + res.maxTac + ' %)');
+  });
+}
+async function readerCmyk() {
+  if (!S.pages.length) return toast('Aucun document ouvert');
+  const bytes = await withBusy('Préparation…', () => finalBytes(false)); if (!bytes) return;
+  await cmykDialog(async (dpi, first) => {
+    const task = pdfjsOpen(bytes), doc = await task.promise, out = [];
+    try { const n = first ? 1 : doc.numPages; for (let i = 0; i < n; i++) { if (!first) busyText('Rendu de la page ' + (i + 1) + '…'); const { c, vp } = await renderDocPage(doc, i, dpi); out.push({ c, wPt: vp.width * 72 / dpi, hPt: vp.height * 72 / dpi }); } }
+    finally { try { task.destroy(); } catch (e) { } }
+    return out;
+  }, baseName(S.name || 'document'), S.pages.length);
+}
+async function atelierCmyk() {
+  if (!A.doc) return toast('Aucun document dans l\'Atelier');
+  const s = A.doc.set;
+  await cmykDialog(async (dpi, first) => { const list = first ? [curPage()] : A.doc.pages, out = []; for (let i = 0; i < list.length; i++) { const c = await aRenderPageRaster(list[i], dpi, false); out.push({ c, wPt: s.w, hPt: s.h }); } return out; }, 'atelier_' + new Date().toISOString().slice(0, 10), A.doc.pages.length);
+}
+window.tpdfCmyk = () => (S.mode === 'atelier' && A.doc) ? atelierCmyk() : readerCmyk();
+
+/* ---- cachets ---- */
+function aStamp() {
+  if (!window.TCACHET) return toast('Créateur de cachets indisponible (fichier tasso-cachet.js manquant)', true);
+  if (!A.doc) return toast('Créez ou ouvrez d\'abord un document dans l\'Atelier', true);
+  TCACHET.open({ insertLabel: 'Insérer dans la page', onInsert: (cv, spec) => {
+    const s = A.doc.set, p = curPage(); aPush();
+    const w = spec.shape === 'round' ? 113 : spec.shape === 'oval' ? 150 : 170, hh = w * cv.height / cv.width;
+    const L = mkLayer('image', { name: 'Cachet', asset: addBmpAsset(cv, 'cachet'), x: s.w - s.m[1] - w - 10, y: s.h - s.m[2] - hh - 40, w, h: hh });
+    p.layers.push(L); A.sel = L.id; aSetTool('move'); aRefreshAll(); if (typeof aThumbsSoon === 'function') aThumbsSoon(); toast('Cachet inséré : déplacez-le à l\'endroit voulu');
+  } });
+}
+window.tpdfStamp = () => { if (S.mode !== 'atelier' || !A.doc) { setMode('atelier'); setTimeout(() => { if (!A.doc && typeof aNewDocObj === 'function') { A.doc = aNewDocObj({ w: 595.28, h: 841.89, unit: 'mm', dpi: 300, bleed: 0, m: [28, 28, 28, 28], bg: '#ffffff', transparent: false }); A.pi = 0; aFit(); aRefreshAll(); } aStamp(); }, 400); } else aStamp(); };
+
+/* ---- boutons ---- */
+{ const _b = aBuildUI; aBuildUI = function () {
+    const first = !$('#atelier').dataset.built; _b.apply(this, arguments); if (!first) return;
+    const bar = $('#atelier .abar'); if (!bar) return;
+    const ab = (i, l, t, fn) => h('button', { class: 'ab', title: t, onclick: fn }, h('span', { class: 'i' }, i), h('span', { class: 'l' }, l));
+    bar.insertBefore(ab('🔵', 'Cachet', 'Créer un cachet ou un tampon (modèles modifiables ou cachet vierge)', aStamp), bar.lastChild);
+    bar.insertBefore(ab('🎨', 'CMJN', 'Exporter pour l\'imprimerie offset : PDF CMJN ou séparations C, M, J, N', atelierCmyk), bar.lastChild);
+    bar.insertBefore(ab('🖨', 'Imprimer', 'Imprimer avec aperçu', async () => { if (!A.doc) return; const b = await withBusy('Préparation…', () => aExportPdf(A.doc.pages, {})); if (b) printPreview(b); }), bar.lastChild);
+  }; }
+{ const g = $('#topbar .tb-group'); if (g) { g.append(h('button', { class: 'tb', title: 'Exporter pour l\'imprimerie offset (CMJN, séparations)', onclick: readerCmyk }, h('span', { class: 'i' }, '🎨'), h('span', { class: 'l' }, 'Export CMJN (offset)'))); } }
+
+/* ---- panneau Couleurs : mélangeur à curseurs ---- */
+{ const _pc = aPanelColors; aPanelColors = function (b) {
+    _pc(b);
+    if (!window.TCOL) return;
+    let which = A.mixWhich || 1; const tgt = h('div', { class: 'mbs' });
+    const mk = () => { tgt.innerHTML = ''; [[1, 'Principale'], [2, 'Secondaire']].forEach(([k, l]) => tgt.append(h('button', { class: 'mb' + (k === which ? ' pri' : ''), onclick: () => { which = A.mixWhich = k; aSide(); } }, l))); };
+    mk();
+    const live = h('input', { type: 'checkbox' }); live.checked = !!A.mixLive;
+    let pushed = false;
+    const m = TCOL.build(which === 2 ? A.c2 : A.c1, (hex, fin) => {
+      if (which === 2) A.c2 = hex; else A.c1 = hex; aColors();
+      const L = live.checked && selLayer();
+      if (L) { if (!pushed) { aPush(); pushed = true; } if (L.type === 'text') { if (which === 1) L.color = hex; else L.bg = hex; } else if (L.type === 'shape') { if (which === 1 && L.kind !== 'line') L.fill = hex; else L.stroke = hex; } aRender(); }
+      if (fin) { pushed = false; A.recent = [hex, ...A.recent.filter(x => x !== hex)].slice(0, 20); LS.set('at.recent', A.recent); }
+    });
+    b.insertBefore(h('div', { class: 'grp' }, h('h4', null, 'Mélangeur (curseurs)'), tgt, m.el, h('label', { class: 'chk' }, live, ' Appliquer en direct au calque sélectionné'), ), b.children[1] || null);
+    live.onchange = () => { A.mixLive = live.checked; };
+  }; }
 
 </script>
 </body>

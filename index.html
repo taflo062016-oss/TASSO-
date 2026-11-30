@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* densité de l'affichage : normal, compact, très compact */
+window.TASSO_MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+window.uiZ=function(){return parseFloat(document.documentElement.style.zoom)||1};
+window.applyDensity=function(d){var R=document.documentElement,z={normal:1,compact:.88,mini:.78}[d]||1;R.dataset.density=d in{compact:1,mini:1}?d:'normal';
+  R.style.zoom=z<1?String(z):''};
+try{applyDensity(localStorage.getItem('tasso_density')||'normal')}catch(e){}</script>
 <title>TASSO' DOC/SCAN manager</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c3a8c">
@@ -225,6 +231,23 @@ main{margin-left:var(--padL,0px)!important;margin-right:var(--padR,0px)!importan
 :root[data-skin=bordeaux]{--deep:#4a1024;--scan:#e0457b;--bg:#f6eef1;--line:#e7d3da}
 :root[data-skin=nuit]{color-scheme:dark;--bg:#0b0f17;--paper:#151b26;--ink:#e6ebf2;--mute:#8d9bb0;--line:#253045;--deep:#05080d;--scan:#4fd1c5}
 @media (prefers-color-scheme:dark){:root[data-skin=foret]{--bg:#0d1712;--paper:#15231c;--ink:#e3efe8;--line:#24392e;--deep:#0a1d15}:root[data-skin=bordeaux]{--bg:#170c11;--paper:#24141b;--ink:#f1e6ea;--line:#3a2430;--deep:#2a0814}}
+
+/* densité compacte : éléments plus petits et plus fins */
+html[data-density=compact] .hmt,html[data-density=mini] .hmt{font-weight:500;border-radius:14px;box-shadow:0 1px 2px rgba(19,35,58,.05),0 0 0 1px rgba(19,35,58,.05)}
+html[data-density=compact] .hmt{min-height:104px;padding:12px 6px 10px;gap:8px;font-size:13.5px}
+html[data-density=compact] .hmt svg{width:44px;height:49px}
+html[data-density=mini] .hmt{min-height:86px;padding:9px 4px 8px;gap:6px;font-size:12.5px;border-radius:12px}
+html[data-density=mini] .hmt svg{width:36px;height:40px}
+html[data-density=compact] .menubar button,html[data-density=mini] .menubar button{font-weight:500;padding:6px 10px}
+html[data-density=compact] .btn,html[data-density=mini] .btn{font-weight:500;border-radius:9px}
+html[data-density=mini] .btn{min-height:34px;padding:5px 10px;font-size:13px}
+html[data-density=compact] .tbar i{font-size:17px}html[data-density=mini] .tbar i{font-size:15px}
+html[data-density=compact] .mbdrop button{font-size:14px;padding:8px 11px}html[data-density=mini] .mbdrop button{font-size:13px;padding:6px 10px}
+
+/* v65 : barres de défilement fines */
+*{scrollbar-width:thin;scrollbar-color:rgba(120,132,150,.55) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(120,132,150,.55);border-radius:4px}::-webkit-scrollbar-button{display:none;width:0;height:0}
 </style>
 </head>
 <body>
@@ -835,6 +858,8 @@ main{margin-left:var(--padL,0px)!important;margin-right:var(--padR,0px)!importan
       <dd>Tesseract.js et dictionnaires Tesseract (lecture du texte, licence Apache 2.0) · jsQR (lecture des QR codes, Apache 2.0) · MediaPipe Tasks Vision de Google (geste ✌️, Apache 2.0) · modèle de détection de visage LBP d'OpenCV (licence libre d'OpenCV), PDF.js de Mozilla pour ouvrir les PDF (Apache 2.0), pdf-lib d'Andrew Dillon pour enregistrer les PDF (licence MIT).</dd>
       <dt>Assistant IA</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; intégré par Claude. Corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme : Gemini (Google), Groq ou IA locale de Chrome (Gemini Nano, ordinateur uniquement), avec la clé gratuite de l'utilisateur. Suppression du fond : modèle RMBG-1.4 de BRIA AI exécuté dans l'appareil avec Transformers.js (Hugging Face).</dd>
+      <dt>Impression, couleurs et cachets</dt>
+      <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour, logo, date, effet d'encre).</dd>
       <dt>Modèles d'inspiration</dt>
       <dd>Les outils de retouche reprennent l'organisation de Microsoft Office Picture Manager et les outils de dessin celle de Microsoft Paint (marques de Microsoft). Ils ont été réécrits entièrement : aucun code ni élément de Microsoft n'est utilisé.</dd>
     </dl>
@@ -882,6 +907,8 @@ main{margin-left:var(--padL,0px)!important;margin-right:var(--padR,0px)!importan
 
 <div id="errBar" role="alert" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#e5533d;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui"></div>
 <script src="tasso-ia.js"></script>
+<script src="tasso-couleur.js"></script>
+<script src="tasso-cachet.js"></script>
 <script>window.addEventListener('error',e=>{const b=document.getElementById('errBar');if(b){b.style.display='block';b.textContent='Erreur : '+(e.message||'inconnue')+' (ligne '+(e.lineno||'?')+'). Envoyez une capture de ce message.'}});</script>
 <script>
 {
@@ -976,7 +1003,8 @@ Object.assign(I18N_EX,{"🔍＋ Zoom avant":"🔍＋ Zoom in","🔍－ Zoom arri
 Object.assign(I18N_EX,{"🎨 Atelier (calques, composition, plume, vectorisation)": "🎨 Workshop (layers, composition, pen, vectorise)", "🖌 Retoucher la page (outils de retouche DOC/SCAN)": "🖌 Edit the page (DOC/SCAN editing tools)", "📐 Corriger la page (perspective, bords courbes, document net)": "📐 Fix the page (perspective, curved edges, clean document)", "Retouche (TASSO' PDF)": "Editing (TASSO' PDF)"});
 Object.assign(I18N_EX,{"🎨 Thème Classique (bleu nuit)": "🎨 Classic theme (navy)", "🎨 Thème Forêt (vert)": "🎨 Forest theme (green)", "🎨 Thème Sable (beige clair)": "🎨 Sand theme (light beige)", "🎨 Thème Bordeaux": "🎨 Burgundy theme", "🎨 Thème Nuit (sombre)": "🎨 Night theme (dark)", "Thème appliqué.": "Theme applied."});
 Object.assign(I18N_EX,{"🌫 Fondu et flou progressif": "🌫 Fade and progressive blur", "Activer le fondu progressif": "Turn on the progressive fade", "Effet": "Effect", "Transparence progressive": "Progressive transparency", "Flou progressif": "Progressive blur", "Les deux": "Both", "Direction (vers où l'image s'efface)": "Direction (where the image fades out)", "⬇ Bas": "⬇ Bottom", "⬆ Haut": "⬆ Top", "⬅ Gauche": "⬅ Left", "➡ Droite": "➡ Right", "◎ Tous les bords": "◎ All edges", "◉ Centre": "◉ Centre", "Début du fondu": "Fade start", "Intensité": "Strength", "La transparence laisse voir ce qui est dessous (calque inférieur, page du PDF) ; l'image est alors enregistrée en PNG. Le flou adoucit progressivement l'image vers le bord choisi.": "Transparency lets what is underneath show through (lower layer, PDF page); the image is then saved as PNG. The blur progressively softens the image towards the chosen edge."});
-Object.assign(I18N_EX,{"Assistant IA (texte, dessin, fond)":"AI assistant (text, drawing, background)","IA":"AI","✂️ Supprimer le fond (IA)": "✂️ Remove background (AI)", "↩ Remettre le fond d’origine": "↩ Restore original background", "🤖 Assistant IA…": "🤖 AI assistant…", "⚙ Réglages de l'assistant IA": "⚙ AI assistant settings", "🤖 Assistant IA du document (résumer, questions, lire un scan)": "🤖 Document AI assistant (summary, questions, read a scan)", "Assistant IA": "AI assistant", "Assistant IA indisponible : fichier tasso-ia.js manquant.": "AI assistant unavailable: tasso-ia.js file missing.", "Texte copié : collez-le où vous voulez": "Text copied: paste it wherever you like", "Copie impossible": "Copy failed", "Dessin ajouté aux photos : touchez « Enregistrer » pour le garder": "Drawing added to photos: tap “Save” to keep it", "Fond supprimé": "Background removed", "Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; intégré par Claude. Corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme : Gemini (Google), Groq ou IA locale de Chrome (Gemini Nano, ordinateur uniquement), avec la clé gratuite de l'utilisateur. Suppression du fond : modèle RMBG-1.4 de BRIA AI exécuté dans l'appareil avec Transformers.js (Hugging Face).": "Requested by NKENLIFACK Florent TASSO' NDOMBOU; integrated by Claude. Correct, rephrase, translate, summarise, write, read a scanned page, draw a shape: Gemini (Google), Groq or Chrome's local AI (Gemini Nano, computer only), with the user's free key. Background removal: BRIA AI's RMBG-1.4 model run on the device with Transformers.js (Hugging Face).", "Les photos, documents, clients et visages enregistrés restent sur l'appareil : rien n'est envoyé à un serveur, sauf le texte ou l'image que vous confiez vous-même à l'assistant IA en ligne (Gemini ou Groq).": "Saved photos, documents, clients and faces stay on the device: nothing is sent to a server, except the text or image you yourself give to the online AI assistant (Gemini or Groq)."});
+Object.assign(I18N_EX,{"🖨 Imprimer le PDF ouvert (avec aperçu)": "🖨 Print the open PDF (with preview)", "🔵 Créateur de cachets…": "🔵 Stamp maker…", "🔎 Zoom sur une zone (tracer un rectangle)": "🔎 Zoom to an area (draw a rectangle)", "🖨 Imprimer avec aperçu": "🖨 Print with preview", "🎨 Export CMJN / séparations pour l'offset": "🎨 CMYK export / separations for offset", "🔵 Insérer un cachet (Atelier)": "🔵 Insert a stamp (Workshop)", "Créateur de cachets": "Stamp maker", "Ajouter aux photos": "Add to photos", "Créateur de cachets indisponible : fichier tasso-cachet.js manquant.": "Stamp maker unavailable: tasso-cachet.js file missing.", "Impression, couleurs et cachets": "Printing, colours and stamps","Assistant IA (texte, dessin, fond)":"AI assistant (text, drawing, background)","IA":"AI","✂️ Supprimer le fond (IA)": "✂️ Remove background (AI)", "↩ Remettre le fond d’origine": "↩ Restore original background", "🤖 Assistant IA…": "🤖 AI assistant…", "⚙ Réglages de l'assistant IA": "⚙ AI assistant settings", "🤖 Assistant IA du document (résumer, questions, lire un scan)": "🤖 Document AI assistant (summary, questions, read a scan)", "Assistant IA": "AI assistant", "Assistant IA indisponible : fichier tasso-ia.js manquant.": "AI assistant unavailable: tasso-ia.js file missing.", "Texte copié : collez-le où vous voulez": "Text copied: paste it wherever you like", "Copie impossible": "Copy failed", "Dessin ajouté aux photos : touchez « Enregistrer » pour le garder": "Drawing added to photos: tap “Save” to keep it", "Fond supprimé": "Background removed", "Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; intégré par Claude. Corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme : Gemini (Google), Groq ou IA locale de Chrome (Gemini Nano, ordinateur uniquement), avec la clé gratuite de l'utilisateur. Suppression du fond : modèle RMBG-1.4 de BRIA AI exécuté dans l'appareil avec Transformers.js (Hugging Face).": "Requested by NKENLIFACK Florent TASSO' NDOMBOU; integrated by Claude. Correct, rephrase, translate, summarise, write, read a scanned page, draw a shape: Gemini (Google), Groq or Chrome's local AI (Gemini Nano, computer only), with the user's free key. Background removal: BRIA AI's RMBG-1.4 model run on the device with Transformers.js (Hugging Face).", "Les photos, documents, clients et visages enregistrés restent sur l'appareil : rien n'est envoyé à un serveur, sauf le texte ou l'image que vous confiez vous-même à l'assistant IA en ligne (Gemini ou Groq).": "Saved photos, documents, clients and faces stay on the device: nothing is sent to a server, except the text or image you yourself give to the online AI assistant (Gemini or Groq)."});
+Object.assign(I18N_EX,{"🔍 Affichage normal": "🔍 Normal display", "🔎 Affichage compact (éléments plus petits)": "🔎 Compact display (smaller elements)", "🔬 Affichage très compact (plus fin encore)": "🔬 Very compact display (even finer)"});
 function tr(s){if(UI!=='en'||!s)return s;const t=s.trim();if(!t)return s;if(Object.prototype.hasOwnProperty.call(I18N_EX,t))return s.replace(t,I18N_EX[t]);let o=s;for(const[r,rep]of I18N_RX)o=o.replace(r,rep);return o}
 const LOC=()=>UI==='en'?'en-GB':'fr-FR';
 const ORIG=new WeakMap(),LAST=new WeakMap();
@@ -1441,6 +1469,10 @@ $('fdDir').onclick=e=>{const b=e.target.closest('[data-d]');if(b)fdSet({dir:b.da
 ['fdStart','fdAmt'].forEach(id=>{$(id).addEventListener('pointerdown',()=>rtSnap());$(id).oninput=e=>fdSet(id==='fdStart'?{start:+e.target.value}:{amount:+e.target.value},false)});
 {const _tt=rtTab;rtTab=function(t){_tt(t);if(t==='fade')fdUI()}}
 
+
+/* créateur de cachets (tasso-cachet.js) */
+function cachetOpen(){if(!window.TCACHET){alert(tr('Créateur de cachets indisponible : fichier tasso-cachet.js manquant.'));return}
+  TCACHET.open({insertLabel:tr('Ajouter aux photos'),onInsert:async cv=>{const b=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([b],'cachet.png',{type:'image/png'});tab('cam');await $('inCam').onchange(fakeEv([f]));camMsg(tr('Cachet ajouté aux photos : touchez « Enregistrer » pour le garder, ou insérez-le dans un PDF depuis TASSO\' PDF (Atelier > 🔵 Cachet).'))}})}
 /* assistant IA (tasso-ia.js) */
 function iaHub(){if(!window.TIA){alert(tr('Assistant IA indisponible : fichier tasso-ia.js manquant.'));return}
   if(document.body.classList.contains('pdfmode')){pdfCmd('ia');return}
@@ -2215,7 +2247,7 @@ function drawEd(){
     ex.beginPath();ex.arc(p[0],p[1],lw*2,0,7);ex.fillStyle=inner?'#ffd65a':'#19c2a0';ex.fill();if(i===drag){ex.beginPath();ex.arc(p[0],p[1],R*1.5,0,7);ex.strokeStyle='#ffd65a';ex.stroke()}})}
 function pt(e){const r=edC.getBoundingClientRect();return[(e.clientX-r.left)*edC.width/r.width,(e.clientY-r.top)*edC.height/r.height]}
 function drawLoupe(p,e){const r=edC.getBoundingClientRect(),sc=r.width/edC.width,Z=3,L=lp.width,half=65/(Z*sc);
-  const st=$('stage').getBoundingClientRect(),left=(e.clientX-st.left<st.width/2)?st.width-142:12;lp.style.left=left+'px';lp.hidden=false;
+  const st=$('stage').getBoundingClientRect(),left=(e.clientX-st.left<st.width/2)?st.width-142:12;lp.style.left=left/uiZ()+'px';lp.hidden=false;
   lx.fillStyle='#222';lx.fillRect(0,0,L,L);lx.imageSmoothingEnabled=true;lx.drawImage(work.src,p[0]-half,p[1]-half,half*2,half*2,0,0,L,L);
   lx.strokeStyle='#ffd65a';lx.lineWidth=2;lx.beginPath();lx.moveTo(L/2,0);lx.lineTo(L/2,L);lx.moveTo(0,L/2);lx.lineTo(L,L/2);lx.stroke()}
 /* zoom à deux doigts, déplacement et glisser des points */
@@ -2746,7 +2778,7 @@ const ctp=new Map();let cpz=null;
 $('camStage').addEventListener('pointerdown',e=>{ctp.set(e.pointerId,[e.clientX,e.clientY]);try{$('camStage').setPointerCapture(e.pointerId)}catch(_){}if(ctp.size===2){const[a,b]=[...ctp.values()];cpz={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:+$('camZoom').value}}});
 $('camStage').addEventListener('pointermove',e=>{if(!ctp.has(e.pointerId))return;ctp.set(e.pointerId,[e.clientX,e.clientY]);if(ctp.size===2&&cpz){const[a,b]=[...ctp.values()];setZoom(cpz.z*Math.hypot(a[0]-b[0],a[1]-b[1])/cpz.d)}});
 $('camStage').addEventListener('pointerup',async e=>{const wasPinch=ctp.size>1||cpz;ctp.delete(e.pointerId);if(ctp.size<2)cpz=null;if(wasPinch||e.target!==camC)return;
-  const r=camC.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height,fo=$('camFocus');fo.style.left=e.clientX-$('camStage').getBoundingClientRect().left-35+'px';fo.style.top=e.clientY-$('camStage').getBoundingClientRect().top-35+'px';fo.hidden=false;setTimeout(()=>fo.hidden=true,900);
+  const r=camC.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height,fo=$('camFocus');fo.style.left=(e.clientX-$('camStage').getBoundingClientRect().left)/uiZ()-35+'px';fo.style.top=(e.clientY-$('camStage').getBoundingClientRect().top)/uiZ()-35+'px';fo.hidden=false;setTimeout(()=>fo.hidden=true,900);
   try{await cTrack.applyConstraints({advanced:[{pointsOfInterest:[{x:cFac==='user'?1-px:px,y:py}],focusMode:'single-shot',exposureMode:'continuous'}]})}catch(_){}});
 $('camStage').addEventListener('pointercancel',e=>{ctp.delete(e.pointerId);cpz=null});
 ['camFaceB','camSmart','camStamp'].forEach(id=>$(id).onclick=()=>{const b=$(id);b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
@@ -3007,7 +3039,8 @@ const HM_TOOLS=[
  ['qr','QR / codes-barres','#64748b','#13233a','t:QR'],
  ['sg','Banque de signatures','#a78bfa','#4c1d95','g:sigbank'],
  ['tpdf',"TASSO' PDF (lire, annoter, éditer)",'#f2c230','#0f2a4a','t:PDF+'],
- ['ia','Assistant IA (texte, dessin, fond)','#38bdf8','#6d28d9','t:IA']];
+ ['ia','Assistant IA (texte, dessin, fond)','#38bdf8','#6d28d9','t:IA'],
+ ['cachet','Créateur de cachets','#818cf8','#1e3a8a','g:stamp']];
 function hmIcon(k,c1,c2,m){const id='hmg'+k,[kind,v]=m.split(':');
   let inner='';
   if(kind==='t')inner=`<text x="30" y="${v.length>3?44:45}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="${v.length>3?12:15}" fill="#fff" letter-spacing=".3">${v}</text>`;
@@ -3015,6 +3048,7 @@ function hmIcon(k,c1,c2,m){const id='hmg'+k,[kind,v]=m.split(':');
   else if(v==='lock')inner='<rect x="19" y="35" width="22" height="17" rx="3" fill="#fff"/><path d="M23 35v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="30" cy="43" r="2.4" fill="'+c2+'"/>';
   else if(v==='person')inner='<circle cx="30" cy="34" r="6.5" fill="#fff"/><path d="M18 53c1-8 6-11 12-11s11 3 12 11z" fill="#fff"/>';
   else if(v==='cam')inner='<rect x="15" y="34" width="30" height="19" rx="4" fill="#fff"/><rect x="24" y="30" width="12" height="6" rx="2" fill="#fff"/><circle cx="30" cy="43.5" r="5.5" fill="'+c2+'"/><circle cx="30" cy="43.5" r="2.6" fill="#fff"/>';
+  else if(v==='stamp')inner='<circle cx="30" cy="43" r="12" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="30" cy="43" r="8" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M28 39h4v2.5h2.5v4H32V48h-4v-2.5h-2.5v-4H28z" fill="#fff"/>';
   else if(v==='sigbank')inner='<rect x="15" y="33" width="30" height="8" rx="2" fill="#fff" opacity=".55"/><rect x="15" y="44" width="30" height="8" rx="2" fill="#fff"/><path d="M19 49c2-3 3-3 4-1s2 2 3 0 2-3 3-1" fill="none" stroke="'+c2+'" stroke-width="1.6" stroke-linecap="round"/>';
   return `<svg viewBox="0 0 60 66" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><path d="M10 4h28l18 18v36a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#${id})"/><path d="M38 4v12a6 6 0 0 0 6 6h12z" fill="#fff" opacity=".45"/>${inner}</svg>`}
 function hmCounts(){const n=pages.length,p=cShots.length;$('hmDocN').textContent=n?`${n} ${n>1?tr('pages'):tr('page')}`:tr('Aucune page');$('hmPhN').textContent=p?`${p} ${tr(p>1?'photos':'photo')}`:tr('Aucune photo')}
@@ -3044,6 +3078,8 @@ function hmGo(k){
   else if(k==='dockreset'){dockSt={};dockSave();dockApply()}
   else if(k==='about')$('aboutBtn').click();
   else if(k==='ia')iaHub();
+  else if(k.startsWith('density:')){const d=k.slice(8);try{localStorage.setItem('tasso_density',d)}catch(e){}applyDensity(d);setTimeout(()=>{if(typeof dockApply==='function')dockApply();if(typeof pdfFit==='function')pdfFit()},60)}
+  else if(k==='cachet')cachetOpen();
   else if(k==='iaset'){if(window.TIA)TIA.settings()}
   else if(k==='ver')toast($('ready').textContent);
   else if(k==='photos'){tab('cam');$('camGal').scrollIntoView({block:'start'})}}
@@ -3058,18 +3094,25 @@ $('hmBackBtn').onclick=()=>{if(history.state&&history.state.tv)history.back();el
 addEventListener('popstate',()=>{if(hmCur&&hmCur!=='home'&&!(history.state&&history.state.tv))tab('home')});
 /* ---------- barre de menus et barre d'outils ---------- */
 const MB_MENUS={
- file:[['open','📥 Ouvrir des fichiers…','Ctrl+O'],['pdf:open','📂 Ouvrir un PDF à éditer…'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['save','💾 Enregistrer les pages en PDF','Ctrl+S'],['tpdf','📕 TASSO\' PDF (lire, annoter, éditer)'],['-'],['install','⤓ Installer l\'application']],
+ file:[['open','📥 Ouvrir des fichiers…','Ctrl+O'],['pdf:open','📂 Ouvrir un PDF à éditer…'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['save','💾 Enregistrer les pages en PDF','Ctrl+S'],['pdf:print','🖨 Imprimer le PDF ouvert (avec aperçu)'],['tpdf','📕 TASSO\' PDF (lire, annoter, éditer)'],['-'],['install','⤓ Installer l\'application']],
  edit:[['ret','🎨 Retouche photo'],['sign','✍ Signer un PDF'],['sf','🖨 Effet document scanné'],['rz','🗜 Réduire la taille d\'un fichier'],['lock','🔒 Protéger un PDF par mot de passe']],
- view:[['home','🏠 Accueil'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
- tools:[['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['cam','📸 Appareil photo intelligent'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 TASSO\' PDF']],
- pdf:[['pdf:open','📂 Ouvrir un PDF dans TASSO\' PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
+ view:[['home','🏠 Accueil'],['density:normal','🔍 Affichage normal'],['density:compact','🔎 Affichage compact (éléments plus petits)'],['density:mini','🔬 Affichage très compact (plus fin encore)'],['-'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
+ tools:[['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['cam','📸 Appareil photo intelligent'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 TASSO\' PDF']],
+ pdf:[['pdf:open','📂 Ouvrir un PDF dans TASSO\' PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['pdf:zone','🔎 Zoom sur une zone (tracer un rectangle)'],['pdf:print','🖨 Imprimer avec aperçu'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['pdf:stamp','🔵 Insérer un cachet (Atelier)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
  help:[['about','ⓘ À propos (qui a fait quoi)'],['ver','🔎 Version installée']]};
 function mbClose(){$('mbDrop').hidden=true;document.querySelectorAll('#menubar [data-mb]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function mbOpen(b){const k=b.dataset.mb,d=$('mbDrop'),open=b.getAttribute('aria-expanded')==='true';mbClose();if(open)return;
-  const curSk=document.documentElement.dataset.skin||'classique';d.innerHTML=MB_MENUS[k].map(([a,l,s])=>a==='-'?'<hr>':`<button role="menuitem" data-hm="${a}"${a==='install'&&$('instBtn').hidden?' disabled':''}><span>${tr(l)}</span>${s?`<kbd>${s}</kbd>`:a==='theme:'+curSk?'<kbd>✓</kbd>':''}</button>`).join('');
+  const curSk=document.documentElement.dataset.skin||'classique';d.innerHTML=MB_MENUS[k].map(([a,l,s])=>a==='-'?'<hr>':`<button role="menuitem" data-hm="${a}"${a==='install'&&$('instBtn').hidden?' disabled':''}><span>${tr(l)}</span>${s?`<kbd>${s}</kbd>`:(a==='theme:'+curSk||a==='density:'+(document.documentElement.dataset.density||'normal'))?'<kbd>✓</kbd>':''}</button>`).join('');
   const r=b.getBoundingClientRect(),bar=$('menubar'),vert=bar.classList.contains('dk-left')||bar.classList.contains('dk-right'),up=bar.classList.contains('dk-bottom');d.hidden=false;const dw=d.offsetWidth,dh=d.offsetHeight;
-  if(vert){d.style.left=(bar.classList.contains('dk-right')?Math.max(4,r.left-dw):Math.min(r.right,innerWidth-dw-4))+'px';d.style.top=Math.max(4,Math.min(r.top,innerHeight-dh-4))+'px'}else{d.style.left=Math.max(4,Math.min(r.left,innerWidth-dw-4))+'px';d.style.top=(up?Math.max(4,r.top-dh):r.bottom)+'px'}b.setAttribute('aria-expanded','true')}
-$('menubar').onclick=e=>{const b=e.target.closest('[data-mb]');if(b){e.stopPropagation();mbOpen(b)}};
+  if(vert){d.style.left=(bar.classList.contains('dk-right')?Math.max(4,r.left-dw):Math.min(r.right,innerWidth-dw-4))+'px';d.style.top=Math.max(4,Math.min(r.top,innerHeight-dh-4))+'px'}else{d.style.left=Math.max(4,Math.min(r.left,innerWidth-dw-4))+'px';d.style.top=(up?Math.max(4,r.top-dh):r.bottom)+'px'}{const z=uiZ();if(z!==1){d.style.left=parseFloat(d.style.left)/z+'px';d.style.top=parseFloat(d.style.top)/z+'px'}}b.setAttribute('aria-expanded','true')}
+$('menubar').onclick=e=>{const b=e.target.closest('[data-mb]');if(b){e.stopPropagation();if(Date.now()-mbHoverAt<700&&b.getAttribute('aria-expanded')==='true')return;mbOpen(b)}};
+/* souris : le menu s'ouvre au survol, reste ouvert tant que le curseur est sur le titre ou sur la liste, et se referme quand le curseur s'en va */
+let mbHoverAt=0,mbLeaveT=0;
+const mbMouse=e=>e.pointerType==='mouse'||e.pointerType==='pen';
+$('menubar').addEventListener('pointerover',e=>{if(!mbMouse(e))return;const b=e.target.closest('[data-mb]');clearTimeout(mbLeaveT);if(!b||b.getAttribute('aria-expanded')==='true')return;mbHoverAt=Date.now();b.setAttribute('aria-expanded','false');mbOpen(b)});
+const mbOut=e=>{if(!mbMouse(e))return;const to=e.relatedTarget;if(to&&(to.closest&&(to.closest('#mbDrop')||to.closest('#menubar [data-mb]'))))return;clearTimeout(mbLeaveT);mbLeaveT=setTimeout(()=>{if(!$('mbDrop').matches(':hover')&&!document.querySelector('#menubar [data-mb]:hover'))mbClose()},350)};
+$('menubar').addEventListener('pointerout',mbOut);$('mbDrop').addEventListener('pointerout',mbOut);
+$('mbDrop').addEventListener('pointerover',()=>clearTimeout(mbLeaveT));
 $('mbDrop').onclick=e=>{const b=e.target.closest('[data-hm]');if(!b||b.disabled)return;mbClose();hmGo(b.dataset.hm)};
 document.addEventListener('click',e=>{if(!e.target.closest('#mbDrop')&&!e.target.closest('#menubar'))mbClose()});
 addEventListener('resize',mbClose);addEventListener('scroll',mbClose,{passive:true});
@@ -3082,13 +3125,13 @@ const DOCK_IDS=['menubar','toolbarT'];
 function dockSave(){try{localStorage.setItem('tasso_dock',JSON.stringify(dockSt))}catch(e){}}
 function dockApply(){const H=$('hdr'),R=document.body.style;let L=0,Rr=0,B=0;
   DOCK_IDS.forEach(id=>{const b=$(id);b.classList.remove('dk-left','dk-right','dk-bottom','dk-float');b.style.left=b.style.top=b.style.right='';});
-  R.setProperty('--hdrH',H.getBoundingClientRect().height+'px');
+  R.setProperty('--hdrH',H.getBoundingClientRect().height/uiZ()+'px');
   DOCK_IDS.forEach(id=>{const b=$(id),st=dockSt[id];if(!st||st.pos==='top')return;const vis=getComputedStyle(b).display!=='none';b.classList.add('dk-'+st.pos);if(!vis)return;
-    if(st.pos==='float'){b.style.left=Math.max(0,Math.min(innerWidth-60,st.x))+'px';b.style.top=Math.max(0,Math.min(innerHeight-40,st.y))+'px'}
+    if(st.pos==='float'){b.style.left=Math.max(0,Math.min(innerWidth-60,st.x))/uiZ()+'px';b.style.top=Math.max(0,Math.min(innerHeight-40,st.y))/uiZ()+'px'}
     else if(st.pos==='left'){b.style.left=L+'px';L+=b.offsetWidth}
     else if(st.pos==='right'){b.style.right=Rr+'px';Rr+=b.offsetWidth}
     else if(st.pos==='bottom'){b.style.bottom=B+'px';B+=b.offsetHeight}});
-  R.setProperty('--hdrH',H.getBoundingClientRect().height+'px');R.setProperty('--padL',L+'px');R.setProperty('--padR',Rr+'px');R.setProperty('--padB',B+'px');
+  R.setProperty('--hdrH',H.getBoundingClientRect().height/uiZ()+'px');R.setProperty('--padL',L+'px');R.setProperty('--padR',Rr+'px');R.setProperty('--padB',B+'px');
   try{pdfFit()}catch(e){}}
 DOCK_IDS.forEach(id=>{const b=$(id),g=b.querySelector('.grip');let d=null;const hint=document.createElement('div');hint.className='dockhint';document.body.append(hint);
   const zone=(x,y)=>{const hb=$('hdr').getBoundingClientRect().bottom;return x<60?'left':x>innerWidth-60?'right':y>innerHeight-60?'bottom':y<hb+24?'top':'float'};
@@ -3097,7 +3140,7 @@ DOCK_IDS.forEach(id=>{const b=$(id),g=b.querySelector('.grip');let d=null;const 
     else if(z==='bottom')Object.assign(s,{left:'0',top:(innerHeight-50)+'px',width:innerWidth+'px',height:'50px'});else Object.assign(s,{left:hb.left+'px',top:hb.top+'px',width:hb.width+'px',height:hb.height+'px'})};
   g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mbClose();const r=b.getBoundingClientRect();d={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};try{g.setPointerCapture(e.pointerId)}catch(_){}});
   g.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.moved){if(Math.abs(e.movementX)+Math.abs(e.movementY)<1)return;d.moved=true;b.classList.remove('dk-left','dk-right','dk-bottom');b.classList.add('dk-float','dk-drag')}
-    b.style.left=(e.clientX-d.dx)+'px';b.style.top=(e.clientY-d.dy)+'px';showHint(zone(e.clientX,e.clientY))});
+    b.style.left=(e.clientX-d.dx)/uiZ()+'px';b.style.top=(e.clientY-d.dy)/uiZ()+'px';showHint(zone(e.clientX,e.clientY))});
   const end=e=>{if(!d||e.pointerId!==d.id)return;const was=d;d=null;hint.style.display='none';b.classList.remove('dk-drag');if(!was.moved)return;const z=zone(e.clientX,e.clientY);
     dockSt[id]=z==='float'?{pos:'float',x:e.clientX-was.dx,y:e.clientY-was.dy}:{pos:z};dockSave();dockApply();toast(tr(z==='top'?'Barre replacée en haut.':z==='float'?'Barre flottante : faites-la glisser vers un bord pour l\'ancrer.':'Barre ancrée sur le bord.'))};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)});
@@ -3122,17 +3165,17 @@ function setSkin(k){const R=document.documentElement;if(k&&k!=='classique')R.dat
 try{setSkin(localStorage.getItem('tasso_skin')||'classique')}catch(e){}
 /* ---------- TASSO' PDF fusionné : même fenêtre, mêmes menus ---------- */
 var pdfLoaded=null;
-function pdfFit(){const f=$('pdfFrame');if(!f||$('vPdf').hidden)return;const t=f.getBoundingClientRect().top+scrollY;f.style.height=Math.max(320,((window.visualViewport&&visualViewport.height)||innerHeight)-t-(parseFloat(getComputedStyle(document.body).getPropertyValue('--padB'))||0))+'px'}
+function pdfFit(){const f=$('pdfFrame');if(!f||$('vPdf').hidden)return;const t=f.getBoundingClientRect().top+scrollY;f.style.height=Math.max(320,(((window.visualViewport&&visualViewport.height)||innerHeight)-t)/uiZ()-(parseFloat(getComputedStyle(document.body).getPropertyValue('--padB'))||0))+'px'}
 function pdfShow(){const f=$('pdfFrame');if(!pdfLoaded){pdfLoaded=new Promise(res=>{f.onload=()=>{skinFrame();res()};f.src='pdf.html?embed=1'})}requestAnimationFrame(()=>{scrollTo(0,0);pdfFit()})}
 addEventListener('resize',pdfFit);if(window.visualViewport)visualViewport.addEventListener('resize',pdfFit);
 async function pdfApi(){tab('pdf');await pdfLoaded;const w=$('pdfFrame').contentWindow;for(let i=0;i<300;i++){if(w&&w.TASSO&&w.TASSO.openFiles)return w.TASSO;await new Promise(r=>setTimeout(r,100))}throw new Error('TASSO PDF indisponible')}
 async function toTassoPdfFiles(files){try{const T=await pdfApi();if(files&&files.length)await T.openFiles(files,'replace')}catch(e){console.warn(e);toast(tr("TASSO' PDF n'a pas pu s'ouvrir."))}}
 function toTassoPdf(blob,name){if(!blob){tab('pdf');return}const f=blob instanceof File?blob:new File([blob],name||'document.pdf',{type:blob.type||'application/pdf'});return toTassoPdfFiles([f])}
-async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=await pdfApi(),d=$('pdfFrame').contentDocument,w=$('pdfFrame').contentWindow;if(c==='ia'){w.tpdfIA&&w.tpdfIA();return}if(c.startsWith('page:')){w.tpdfPageEdit&&w.tpdfPageEdit(c.slice(5));return}if(c.startsWith('mode:'))T.setMode(c.slice(5));else{const b=d.getElementById(c);if(b)b.click()}}catch(e){console.warn(e)}}
+async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=await pdfApi(),d=$('pdfFrame').contentDocument,w=$('pdfFrame').contentWindow;if(c==='ia'){w.tpdfIA&&w.tpdfIA();return}if(c==='print'){w.tpdfPrint&&w.tpdfPrint();return}if(c==='zone'){w.tpdfZone&&w.tpdfZone();return}if(c==='cmyk'){w.tpdfCmyk&&w.tpdfCmyk();return}if(c==='stamp'){w.tpdfStamp&&w.tpdfStamp();return}if(c.startsWith('page:')){w.tpdfPageEdit&&w.tpdfPageEdit(c.slice(5));return}if(c.startsWith('mode:'))T.setMode(c.slice(5));else{const b=d.getElementById(c);if(b)b.click()}}catch(e){console.warn(e)}}
 $('pdfIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)toTassoPdfFiles(f)};
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v61)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v65)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
