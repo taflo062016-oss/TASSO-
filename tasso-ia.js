@@ -17,7 +17,7 @@
   const hasLocal = () => typeof self.LanguageModel !== 'undefined';
 
   /* ---------- petite interface autonome ---------- */
-  const css = `.tia-back{position:fixed;inset:0;background:rgba(8,14,24,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  const css = `.tia-back{position:fixed;inset:0;background:rgba(8,14,24,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif,'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji'}
 .tia-m{background:#fff;color:#1b2533;border-radius:14px;width:min(560px,100%);max-height:calc(100vh - 20px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
 .tia-h{background:var(--navy,#13233a);color:#fff;padding:11px 14px;font-weight:700;display:flex;align-items:center;gap:8px}
 .tia-h span{flex:1}.tia-h button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:0 4px}
@@ -34,7 +34,7 @@ textarea.tia-t{min-height:150px;resize:vertical}
 .tia-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.tia-r label{display:flex;gap:6px;align-items:center}
 .tia-ok{color:#11804a;font-weight:600}.tia-err{color:#b42318;font-weight:600}
 .tia-busy{position:fixed;inset:0;z-index:2147483600;background:rgba(8,14,24,.55);display:flex;align-items:center;justify-content:center}
-.tia-busy div{background:#fff;color:#13233a;border-radius:12px;padding:16px 20px;max-width:330px;text-align:center;font:600 14px system-ui,sans-serif}
+.tia-busy div{background:#fff;color:#13233a;border-radius:12px;padding:16px 20px;max-width:330px;text-align:center;font:600 14px system-ui,sans-serif,'Segoe UI Emoji','Noto Color Emoji'}
 .tia-busy i{display:block;height:6px;background:#e3e7ee;border-radius:3px;margin-top:10px;overflow:hidden}.tia-busy b{display:block;height:100%;width:0;background:var(--gold,#e0a526);transition:width .2s}
 .tia-prev{max-width:100%;max-height:260px;display:block;margin:6px auto;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:8px}`;
   function el(tag, at, ...kids) {
@@ -75,8 +75,22 @@ textarea.tia-t{min-height:150px;resize:vertical}
     if (r.status === 400 && /key/i.test(m) || r.status === 401 || r.status === 403) return new Error(who + ' : clé refusée. Vérifiez la clé dans les réglages de l\'assistant IA.' + (m ? ' (' + m + ')' : ''));
     return new Error(who + ' : erreur ' + r.status + (m ? ' — ' + m : ''));
   }
+  async function reach(u) { try { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000); await fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ac.signal }); clearTimeout(t); return true; } catch (e) { return false; } }
   async function net(url, opt, who) {
-    let r; try { r = await fetch(url, opt); } catch (e) { throw new Error(who + ' injoignable : vérifiez la connexion Internet (ou le VPN 1.1.1.1 si le réseau bloque le site).'); }
+    let r, err;
+    try { r = await fetch(url, opt); } catch (e) { err = e; }
+    if (!r && who === 'Gemini' && opt && opt.headers && opt.headers['x-goog-api-key']) {
+      /* 2e essai : clé dans l'adresse (contourne certains antivirus / pare-feu qui bloquent l'en-tête) */
+      const h = Object.assign({}, opt.headers), k = h['x-goog-api-key']; delete h['x-goog-api-key'];
+      try { r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k), Object.assign({}, opt, { headers: h })); } catch (e) { err = e; }
+    }
+    if (!r) {
+      const host = new URL(url).origin, ok = await reach(host + '/'), net0 = ok || await reach('https://www.google.com/generate_204');
+      const det = ' [' + ((err && (err.name + ': ' + err.message)) || 'erreur réseau') + ']';
+      if (ok) throw new Error(who + ' répond, mais la demande a été bloquée sur cet appareil (antivirus, pare-feu ou extension du navigateur). Essayez de désactiver le filtrage web de l\'antivirus pour ' + host.replace('https://', '') + '.' + det);
+      if (net0) throw new Error('Internet fonctionne, mais ' + host.replace('https://', '') + ' est bloqué par le réseau : activez le VPN 1.1.1.1 (WARP) sur cet appareil — sur PC, installez « Cloudflare WARP » pour Windows — ou partagez la connexion du téléphone.' + det);
+      throw new Error(who + ' injoignable : cet appareil n\'a pas accès à Internet.' + det);
+    }
     if (!r.ok) throw await apiErr(r, who);
     return r.json();
   }
@@ -178,7 +192,12 @@ textarea.tia-t{min-height:150px;resize:vertical}
         radio('local', loc ? ' IA locale de Chrome — hors ligne, privée (ordinateur uniquement)' : ' IA locale de Chrome — non disponible sur cet appareil (seulement Chrome sur ordinateur)', !loc)),
       el('div', { class: 'tia-s' }, 'Clé Gemini (gratuite)'),
       el('div', { class: 'tia-n' }, 'Créez-la sur ', el('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'aistudio.google.com/apikey'), ' avec votre compte Google, puis collez-la ici.'),
-      gk, el('div', { class: 'tia-r' }, test, show), st, el('div', { class: 'tia-n' }, 'Modèle Gemini'), gm,
+      gk, el('div', { class: 'tia-r' }, test, el('button', { class: 'tia-btn sec', onclick: async () => {
+        st.className = 'tia-n'; st.textContent = 'Test de la connexion…';
+        const g = await reach('https://www.google.com/generate_204'), a = await reach('https://generativelanguage.googleapis.com/'), q = await reach('https://api.groq.com/'), j = await reach('https://cdn.jsdelivr.net/');
+        st.className = 'tia-n ' + (a ? 'tia-ok' : 'tia-err');
+        st.textContent = (g ? '✔' : '✖') + ' Internet · ' + (a ? '✔' : '✖') + ' Gemini · ' + (q ? '✔' : '✖') + ' Groq · ' + (j ? '✔' : '✖') + ' modèle de détourage' + (!g ? ' — pas d\'Internet sur cet appareil.' : !a ? ' — Gemini est bloqué par ce réseau : activez 1.1.1.1 / WARP sur cet appareil.' : '');
+      } }, 'Tester la connexion'), show), st, el('div', { class: 'tia-n' }, 'Modèle Gemini'), gm,
       el('div', { class: 'tia-s' }, 'Clé Groq (gratuite, facultative)'),
       el('div', { class: 'tia-n' }, 'Créez-la sur ', el('a', { href: 'https://console.groq.com/keys', target: '_blank', rel: 'noopener' }, 'console.groq.com/keys'), '.'), qk,
       el('div', { class: 'tia-s' }, 'Détourage (suppression du fond)'), bgq,
