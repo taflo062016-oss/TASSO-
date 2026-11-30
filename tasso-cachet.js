@@ -141,7 +141,12 @@
 .tca-ft{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid #e3e7ee;flex-wrap:wrap}
 .tca-btn{border:0;border-radius:9px;padding:9px 13px;font:600 13px inherit;cursor:pointer;background:#e8ecf2;color:#1b2533}.tca-btn.ok{background:var(--navy,#13233a);color:#fff}
 .tca-ink button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #889;cursor:pointer;padding:0}
-@media (max-width:700px){.tca-b{flex-direction:column}.tca-pv{flex:0 0 34%}.tca-f{border-left:0;border-top:1px solid #e3e7ee}}`;
+@media (max-width:700px){.tca-back{padding:0}.tca{height:100%;width:100%;border-radius:0}
+.tca-h{padding:8px 12px}.tca-b{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tca-pv{position:sticky;top:0;z-index:2;height:30vh;padding:6px;border-bottom:1px solid #d6dce6;box-sizing:border-box}
+.tca-f{overflow:visible;border:0;padding:6px 12px 16px}
+.tca-ch{padding:5px 8px;gap:5px}.tca-ch button{padding:3px 6px;font-size:11px;max-width:96px;white-space:normal;line-height:1.15}.tca-ch button img{width:40px;height:28px}
+.tca-ft{flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;gap:6px;justify-content:flex-start}.tca-btn{flex:none;padding:8px 10px;font-size:12.5px;white-space:nowrap}.tca-btn.ok{margin-left:auto}.tca-long{display:none}}`;
   function el(t, a, ...k) { const e = document.createElement(t); if (a) for (const n in a) { const v = a[n]; if (v == null || v === false) continue; if (n === 'class') e.className = v; else if (n === 'style') e.style.cssText = v; else if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'value') e.value = v; else e.setAttribute(n, v === true ? '' : v); } k.flat().forEach(x => x != null && x !== false && e.append(x.nodeType ? x : String(x))); return e; }
   const mine = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } };
   const saveMine = a => { try { localStorage.setItem(LS, JSON.stringify(a)); return true; } catch (e) { alert('Mémoire pleine : supprimez un cachet enregistré ou utilisez un logo plus petit.'); return false; } };
@@ -200,8 +205,8 @@
     }
     const exportCv = () => render(S, 1200);
     const foot = el('div', { class: 'tca-ft' },
-      el('button', { type: 'button', class: 'tca-btn', onclick: () => { const n = prompt('Nom du cachet :', (S.top || S.center || 'Mon cachet').split('\n')[0].slice(0, 40)); if (!n) return; const a = mine(); a.unshift({ name: n, spec: S, thumb: thumb(S) }); if (saveMine(a.slice(0, 30))) { chips(); flash('Cachet enregistré dans « Mes cachets »'); } } }, '💾 Enregistrer dans Mes cachets'),
-      el('button', { type: 'button', class: 'tca-btn', onclick: () => { exportCv().toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cachet.png'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png'); } }, '⬇ PNG transparent'),
+      el('button', { type: 'button', class: 'tca-btn', onclick: () => { const n = prompt('Nom du cachet :', (S.top || S.center || 'Mon cachet').split('\n')[0].slice(0, 40)); if (!n) return; const a = mine(); a.unshift({ name: n, spec: S, thumb: thumb(S) }); if (saveMine(a.slice(0, 30))) { chips(); flash('Cachet enregistré dans « Mes cachets »'); } } }, '💾', el('span', { class: 'tca-long' }, ' Enregistrer dans'), ' Mes cachets'),
+      el('button', { type: 'button', class: 'tca-btn', onclick: () => { exportCv().toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cachet.png'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png'); } }, '⬇ PNG', el('span', { class: 'tca-long' }, ' transparent')),
       el('button', { type: 'button', class: 'tca-btn', onclick: close }, 'Fermer'),
       opts.onInsert ? el('button', { type: 'button', class: 'tca-btn ok', onclick: () => { const c = exportCv(); close(); opts.onInsert(c, Object.assign({}, S)); } }, opts.insertLabel || 'Insérer le cachet') : null);
     function flash(t) { const d = el('div', { style: 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13233a;color:#fff;padding:9px 14px;border-radius:9px;z-index:2147483300;font:600 13px system-ui' }, t); document.body.append(d); setTimeout(() => d.remove(), 2500); }

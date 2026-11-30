@@ -3175,7 +3175,7 @@ async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=aw
 $('pdfIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)toTassoPdfFiles(f)};
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v65)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v66)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
