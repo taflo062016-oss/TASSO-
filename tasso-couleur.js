@@ -123,7 +123,7 @@
     else {
       const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null, pw = 300, ph = pop.offsetHeight || 440;
       let x, y; if (r && r.width && r.right > 0 && r.left < W) { x = clamp(r.left, 8, W - pw - 8); y = r.bottom + 6; if (y + ph > Hh - 8) y = Math.max(8, r.top - ph - 6); } else { x = (W - pw) / 2; y = Math.max(8, (Hh - ph) / 2); }
-      pop.style.left = x + 'px'; pop.style.top = y + 'px';
+      const z = (window.uiZ && uiZ()) || 1; pop.style.left = x / z + 'px'; pop.style.top = y / z + 'px';
     }
   }
   /* tous les champs <input type=color> des applications utilisent ce mélangeur */

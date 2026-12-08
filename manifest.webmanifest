@@ -63,7 +63,7 @@
    "name": "TASSO' PDF",
    "short_name": "TASSO' PDF",
    "description": "Lire et éditer des PDF",
-   "url": "./pdf.html",
+   "url": "./index.html#pdf",
    "icons": [
     {
      "src": "icon-192.png",
@@ -85,12 +85,36 @@
  ],
  "file_handlers": [
   {
-   "action": "./pdf.html",
+   "action": "./index.html",
    "accept": {
     "application/pdf": [
      ".pdf"
     ]
-   }
+   },
+   "icons": [
+    {
+     "src": "pdf-file-256.png",
+     "sizes": "256x256",
+     "type": "image/png"
+    },
+    {
+     "src": "pdf-file-48.png",
+     "sizes": "48x48",
+     "type": "image/png"
+    },
+    {
+     "src": "pdf-file-32.png",
+     "sizes": "32x32",
+     "type": "image/png"
+    }
+   ],
+   "launch_type": "single-client"
   }
- ]
+ ],
+ "launch_handler": {
+  "client_mode": [
+   "focus-existing",
+   "auto"
+  ]
+ }
 }

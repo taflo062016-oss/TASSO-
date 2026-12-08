@@ -248,6 +248,19 @@ html[data-density=compact] .mbdrop button{font-size:14px;padding:8px 11px}html[d
 *{scrollbar-width:thin;scrollbar-color:rgba(120,132,150,.55) transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(120,132,150,.55);border-radius:4px}::-webkit-scrollbar-button{display:none;width:0;height:0}
+/* CNI recto verso sur A4 */
+#cniEd{z-index:19}
+.cnibody{flex:1;overflow:auto;display:grid;grid-template-columns:minmax(300px,480px) 1fr;gap:14px;padding:12px 14px 40px;align-items:start}
+.cnicol{display:grid;gap:10px;align-content:start;grid-auto-rows:max-content}
+.cnislots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cnislot{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--paper);display:grid;gap:6px;align-content:start}
+.cnith{aspect-ratio:85.6/54;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted,#667);overflow:hidden;background:#f3f5f8}
+.cnith img{width:100%;height:100%;object-fit:contain}
+.cnig{display:grid;gap:8px}.cnig label{display:grid;gap:3px;font-size:13px}.cnig label.chk{display:flex;gap:8px;align-items:center}
+.cnialign{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.cniprev{position:sticky;top:0;display:grid;gap:8px;justify-items:center}
+.cniprev canvas{width:min(100%,520px);height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.25);border-radius:2px;touch-action:none;cursor:grab}
+@media (max-width:820px){.cnibody{grid-template-columns:1fr}.cniprev{position:static;order:-1}.cniprev canvas{width:min(100%,380px)}.cnislots{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -594,6 +607,53 @@ html[data-density=compact] .mbdrop button{font-size:14px;padding:8px 11px}html[d
     </div>
   </div>
 </div>
+<div id="cniEd" class="ed" hidden role="dialog" aria-label="CNI recto verso sur A4">
+  <div class="top"><b id="cniTitle">🪪 CNI recto verso sur A4</b><div class="row" style="gap:6px"><button class="btn" id="cniPdf" style="min-height:40px">📄 PDF A4</button><button class="btn pri" id="cniClose" style="min-height:40px">Fermer</button></div></div>
+  <div class="cnibody">
+    <div class="cnicol">
+      <label class="cnig" style="font-size:13px;font-weight:700">Choisir : CNI (recto / verso) ou autre pièce unique<select id="cniMode" class="sel"><option value="two">CNI (recto / verso)</option><option value="one">Autre (pièce unique : passeport, attestation, diplôme…)</option></select></label>
+      <h3 class="mth" id="cniH1">1. Les deux faces</h3>
+      <p class="note" id="cniHelp" style="margin:0">Photographiez ou importez chaque face : la page de traitement s'ouvre aussitôt pour recadrer la carte par ses quatre coins et la redresser.</p>
+      <div class="cnislots">
+        <div class="cnislot" data-side="r"><b id="cniSlotR">Recto</b><div class="cnith" id="cniThR">Aucune image</div>
+          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniInR">📷 Photo / importer</label><button class="btn" data-ca="crop" data-s="r">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="r">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="r" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="r" title="Retirer">✕</button></div>
+          <label class="lbl">Inclinaison fine <span id="cniTiltRV">0°</span></label><input type="range" id="cniTiltR" min="-8" max="8" step="0.1" value="0">
+          <input id="cniInR" type="file" accept="image/*" hidden></div>
+        <div class="cnislot" data-side="v" id="cniSlotV"><b>Verso</b><div class="cnith" id="cniThV">Aucune image</div>
+          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniInV">📷 Photo / importer</label><button class="btn" data-ca="crop" data-s="v">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="v">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="v" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="v" title="Retirer">✕</button></div>
+          <label class="lbl">Inclinaison fine <span id="cniTiltVV">0°</span></label><input type="range" id="cniTiltV" min="-8" max="8" step="0.1" value="0">
+          <input id="cniInV" type="file" accept="image/*" hidden></div>
+      </div>
+      <h3 class="mth">2. Mise en page sur la feuille A4</h3>
+      <div class="cnig">
+        <label>Format de la carte<select id="cniFmt" class="sel"><option value="id1">Carte 85,6 × 54 mm (CNI biométrique, permis, carte bancaire)</option><option value="id2">Carte 105 × 74 mm (ID-2)</option><option value="id3">Page de passeport 125 × 88 mm</option><option value="pp2">Passeport ouvert (deux pages) 125 × 176 mm</option><option value="free">Proportions de l'image (attestation, diplôme…)</option><option value="custom">Personnalisé…</option></select></label>
+        <label id="cniCustom" hidden>Largeur × hauteur (mm)<span class="row" style="gap:4px"><input id="cniCW" type="number" min="20" max="190" value="85.6" step="0.1" class="sel" style="width:90px"> × <input id="cniCH" type="number" min="20" max="270" value="54" step="0.1" class="sel" style="width:90px"></span></label>
+        <label>Taille<select id="cniScale" class="sel"><option value="1">Taille réelle (100 %)</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="full">Toute la largeur / toute la page</option></select></label>
+        <label id="cniLayL">Disposition<select id="cniLay" class="sel"><option value="col">Recto au-dessus, verso en dessous</option><option value="row">Recto et verso côte à côte</option><option value="two">Deux exemplaires sur la feuille</option></select></label>
+        <label>Feuille<select id="cniOri" class="sel"><option value="p">A4 portrait</option><option value="l">A4 paysage</option></select></label>
+        <label>Couleur<select id="cniCol" class="sel"><option value="color">Couleur</option><option value="gray">Niveaux de gris</option><option value="bw">Noir et blanc (photocopie)</option></select></label>
+        <label>Qualité du PDF<select id="cniDpi" class="sel"><option value="300">300 ppp (impression)</option><option value="200">200 ppp (fichier plus léger)</option></select></label>
+      </div>
+      <h3 class="mth">3. Aligner</h3>
+      <div class="cnialign">
+        <span>Horizontal</span><div class="row" style="gap:5px"><button class="btn" data-al="h:l">⇤ Gauche</button><button class="btn" data-al="h:c">⇔ Centre</button><button class="btn" data-al="h:r">⇥ Droite</button></div>
+        <span>Vertical</span><div class="row" style="gap:5px"><button class="btn" data-al="v:t">⤒ Haut</button><button class="btn" data-al="v:m">⇕ Milieu</button><button class="btn" data-al="v:b">⤓ Bas</button></div>
+        <span>Faces</span><div class="row" style="gap:5px"><button class="btn" data-al="eq" title="Remettre les deux faces à la même taille, bords alignés">▭▭ Même taille, bords alignés</button><button class="btn" data-al="reset">↺ Mise en page automatique</button></div>
+      </div>
+      <p class="note" style="margin:0">Vous pouvez aussi faire glisser chaque face sur l'aperçu ; elle s'aligne d'elle-même sur l'autre face et sur le centre de la page.</p>
+      <h3 class="mth">4. Mentions</h3>
+      <div class="cnig">
+        <label class="chk"><input type="checkbox" id="cniRound" checked> Coins arrondis</label>
+        <label class="chk"><input type="checkbox" id="cniCut"> Traits de coupe</label>
+        <label>Filigrane sur les cartes (protège contre la réutilisation)<input id="cniWm" class="sel" type="text" placeholder="Ex. : Copie réservée au dossier de …"></label>
+        <label>Mention sous les cartes<input id="cniNote" class="sel" type="text" placeholder="Ex. : Copie certifiée conforme à l'original"></label>
+        <label class="chk"><input type="checkbox" id="cniDate"> Ajouter la date du jour</label>
+        <div class="row" style="gap:6px"><button class="btn" id="cniStamp">🔵 Ajouter un cachet</button><button class="btn warn" id="cniStampX" hidden>Retirer le cachet</button></div>
+      </div>
+    </div>
+    <div class="cniprev"><canvas id="cniCv"></canvas><div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn pri" id="cniPdf2">📄 Exporter en PDF A4</button><button class="btn" id="cniShare">📤 Partager</button><button class="btn" id="cniPrint">🖨 Imprimer</button><button class="btn" id="cniToPdf">📕 Ouvrir dans TASSO' PDF</button></div><div id="cniMsg" class="msg" role="status"></div></div>
+  </div>
+</div>
 <div id="mtEd" class="ed" hidden role="dialog" aria-label="Montage recto verso">
   <div class="top"><b>Montage recto verso</b><div class="row"><button class="btn pri" id="mtClose" style="min-height:40px">Fermer</button></div></div>
   <div class="mtbody">
@@ -864,6 +924,10 @@ html[data-density=compact] .mbdrop button{font-size:14px;padding:8px 11px}html[d
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; intégré par Claude. Corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme : Gemini (Google), Groq ou IA locale de Chrome (Gemini Nano, ordinateur uniquement), avec la clé gratuite de l'utilisateur. Suppression du fond : modèle RMBG-1.4 de BRIA AI exécuté dans l'appareil avec Transformers.js (Hugging Face).</dd>
       <dt>Impression, couleurs et cachets</dt>
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
+      <dt>CNI recto verso sur A4</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Plusieurs documents (v70)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; programmé par Claude : chaque PDF ouvert a sa propre fenêtre (onglets imbriqués dans TASSO' PDF), un PDF double-cliqué s'ouvre dans la fenêtre déjà ouverte, icône TASSO' pour les fichiers PDF, coller un texte copié dans une zone de texte, conversion d'images en PDF de secours sans bibliothèque.</dd>
       <dt>Fonctions retirées</dt>
       <dd>À la demande de NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026), l'appareil photo intelligent en direct, la détection et la reconnaissance des visages et les farces en selfie ont été retirés, car ils ne donnaient pas satisfaction. La prise de photo passe désormais par l'appareil photo du téléphone.</dd>
       <dt>Modèles d'inspiration</dt>
@@ -1012,6 +1076,9 @@ Object.assign(I18N_EX,{"🌫 Fondu et flou progressif": "🌫 Fade and progressi
 Object.assign(I18N_EX,{"🖨 Imprimer le PDF ouvert (avec aperçu)": "🖨 Print the open PDF (with preview)", "🔵 Créateur de cachets…": "🔵 Stamp maker…", "🔎 Zoom sur une zone (tracer un rectangle)": "🔎 Zoom to an area (draw a rectangle)", "🖨 Imprimer avec aperçu": "🖨 Print with preview", "🎨 Export CMJN / séparations pour l'offset": "🎨 CMYK export / separations for offset", "🔵 Insérer un cachet (Atelier)": "🔵 Insert a stamp (Workshop)", "Créateur de cachets": "Stamp maker", "Ajouter aux photos": "Add to photos", "Créateur de cachets indisponible : fichier tasso-cachet.js manquant.": "Stamp maker unavailable: tasso-cachet.js file missing.", "Impression, couleurs et cachets": "Printing, colours and stamps","Assistant IA (texte, dessin, fond)":"AI assistant (text, drawing, background)","IA":"AI","✂️ Supprimer le fond (IA)": "✂️ Remove background (AI)", "↩ Remettre le fond d’origine": "↩ Restore original background", "🤖 Assistant IA…": "🤖 AI assistant…", "⚙ Réglages de l'assistant IA": "⚙ AI assistant settings", "🤖 Assistant IA du document (résumer, questions, lire un scan)": "🤖 Document AI assistant (summary, questions, read a scan)", "Assistant IA": "AI assistant", "Assistant IA indisponible : fichier tasso-ia.js manquant.": "AI assistant unavailable: tasso-ia.js file missing.", "Texte copié : collez-le où vous voulez": "Text copied: paste it wherever you like", "Copie impossible": "Copy failed", "Dessin ajouté aux photos : touchez « Enregistrer » pour le garder": "Drawing added to photos: tap “Save” to keep it", "Fond supprimé": "Background removed", "Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; intégré par Claude. Corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme : Gemini (Google), Groq ou IA locale de Chrome (Gemini Nano, ordinateur uniquement), avec la clé gratuite de l'utilisateur. Suppression du fond : modèle RMBG-1.4 de BRIA AI exécuté dans l'appareil avec Transformers.js (Hugging Face).": "Requested by NKENLIFACK Florent TASSO' NDOMBOU; integrated by Claude. Correct, rephrase, translate, summarise, write, read a scanned page, draw a shape: Gemini (Google), Groq or Chrome's local AI (Gemini Nano, computer only), with the user's free key. Background removal: BRIA AI's RMBG-1.4 model run on the device with Transformers.js (Hugging Face).", "Les photos, documents, clients et visages enregistrés restent sur l'appareil : rien n'est envoyé à un serveur, sauf le texte ou l'image que vous confiez vous-même à l'assistant IA en ligne (Gemini ou Groq).": "Saved photos, documents, clients and faces stay on the device: nothing is sent to a server, except the text or image you yourself give to the online AI assistant (Gemini or Groq)."});
 Object.assign(I18N_EX,{"🔍 Affichage normal": "🔍 Normal display", "🔎 Affichage compact (éléments plus petits)": "🔎 Compact display (smaller elements)", "🔬 Affichage très compact (plus fin encore)": "🔬 Very compact display (even finer)"});
 Object.assign(I18N_EX,{"Mes photos": "My photos", "📷 Prendre ou importer une photo": "📷 Take or import a photo", "📷 Mes photos : redressement, retouche": "📷 My photos: straighten, retouch", "Photo ajoutée : touchez « Retoucher » ou « Enregistrer ».": "Photo added: tap “Retouch” or “Save”.", "Fonctions retirées": "Removed features", "Prenez une photo avec l'appareil du téléphone ou importez-en une : vous pourrez ensuite la redresser, la retoucher, l'enregistrer, la scanner comme document ou en faire une photo d'identité.": "Take a photo with the phone camera or import one: you can then straighten, retouch, save it, scan it as a document or make an ID photo.", "Scan de documents, photos d'identité (IRCC, DV, Schengen…), retouche de photos, cachets, QR codes.": "Document scanning, ID photos (IRCC, DV, Schengen…), photo retouching, stamps, QR codes."});
+Object.assign(I18N_EX,{"CNI recto verso sur A4": "ID card front & back on A4", "🪪 CNI recto verso sur A4…": "🪪 ID card front & back on A4…", "Recto": "Front", "Verso": "Back", "Aucune image": "No image", "Face recadrée et redressée.": "Side cropped and straightened.", "Image illisible.": "Unreadable image.", "Importez au moins une face de la carte.": "Import at least one side of the card.", "Préparation du PDF…": "Preparing the PDF…", "PDF A4 enregistré": "A4 PDF saved", "Mise en page automatique rétablie.": "Automatic layout restored.", "Placer sur la feuille": "Place on the sheet", "Recto : importez la face avant": "Front: import the front side", "Verso : importez la face arrière": "Back: import the back side"});
+Object.assign(I18N_EX,{"Passeport ou document centré sur A4": "Passport or document centred on A4", "📘 Passeport ou document centré sur A4…": "📘 Passport or document centred on A4…", "Document": "Document", "1. Le document": "1. The document", "1. Les deux faces": "1. Both sides", "📘 Document centré sur A4": "📘 Document centred on A4", "🪪 CNI recto verso sur A4": "🪪 ID card front & back on A4", "Importez le document": "Import the document"});
+Object.assign(I18N_EX,{"PDF enregistré (mode simplifié)": "PDF saved (simplified mode)", "PDF ignoré(s)": "PDF(s) skipped", "Envoyez une capture de ce message pour que le problème soit corrigé.": "Send a screenshot of this message so the problem can be fixed.", "Plusieurs documents (v70)": "Several documents (v70)"});
 function tr(s){if(UI!=='en'||!s)return s;const t=s.trim();if(!t)return s;if(Object.prototype.hasOwnProperty.call(I18N_EX,t))return s.replace(t,I18N_EX[t]);let o=s;for(const[r,rep]of I18N_RX)o=o.replace(r,rep);return o}
 const LOC=()=>UI==='en'?'en-GB':'fr-FR';
 const ORIG=new WeakMap(),LAST=new WeakMap();
@@ -1477,6 +1544,116 @@ $('fdDir').onclick=e=>{const b=e.target.closest('[data-d]');if(b)fdSet({dir:b.da
 {const _tt=rtTab;rtTab=function(t){_tt(t);if(t==='fade')fdUI()}}
 
 
+
+/* ---------- CNI recto verso sur A4 ---------- */
+const CNI={r:null,v:null,tilt:{r:0,v:0},pos:null,stamp:null,stampPos:null,drag:null};
+const CNI_FMT={id1:[85.6,54],id2:[105,74],id3:[125,88],pp2:[125,176]};
+const cniOne=()=>$('cniMode').value==='one';
+function cniOpen(mode){$('cniEd').hidden=false;if(mode)$('cniMode').value=mode;try{const s=JSON.parse(localStorage.getItem('tasso_cni')||'{}');['Fmt','Scale','Lay','Ori','Col','Dpi'].forEach(k=>{if(s[k]!=null)$('cni'+k).value=s[k]});['Round','Cut','Date'].forEach(k=>{if(s[k]!=null)$('cni'+k).checked=s[k]});if(s.CW)$('cniCW').value=s.CW;if(s.CH)$('cniCH').value=s.CH;if(s.Note!=null)$('cniNote').value=s.Note}catch(e){}
+  $('cniCustom').hidden=$('cniFmt').value!=='custom';$('cniStamp').hidden=!window.TCACHET;if(mode&&!CNI.r&&!CNI.v){if(mode==='one'&&$('cniFmt').value==='id1')$('cniFmt').value='id3';if(mode==='two'&&['id3','pp2','free'].includes($('cniFmt').value))$('cniFmt').value='id1';$('cniRound').checked=mode==='two'}cniModeUI();cniThumbs();cniDraw()}
+function cniModeUI(){const o=cniOne();$('cniSlotV').hidden=o;$('cniLayL').hidden=o;$('cniSlotR').textContent=o?tr('Document'):tr('Recto');$('cniH1').textContent=o?tr('1. Le document'):tr('1. Les deux faces');$('cniHelp').textContent=o?tr('Photographiez ou importez la pièce : la page de traitement s\'ouvre aussitôt pour la recadrer par ses quatre coins et la redresser. Elle sera centrée sur la feuille A4.'):tr('Photographiez ou importez chaque face : la page de traitement s\'ouvre aussitôt pour recadrer la carte par ses quatre coins et la redresser.');$('cniTitle').textContent=o?tr('📘 Document centré sur A4'):tr('🪪 CNI recto verso sur A4');document.querySelector('.cnislots').style.gridTemplateColumns=o?'1fr':''}
+function cniSave(){try{const s={};['Fmt','Scale','Lay','Ori','Col','Dpi'].forEach(k=>s[k]=$('cni'+k).value);['Round','Cut','Date'].forEach(k=>s[k]=$('cni'+k).checked);s.CW=$('cniCW').value;s.CH=$('cniCH').value;s.Note=$('cniNote').value;localStorage.setItem('tasso_cni',JSON.stringify(s))}catch(e){}}
+function cniPage(){return $('cniOri').value==='l'?[297,210]:[210,297]}
+function cniCard(){const f=$('cniFmt').value,[PW,PH]=cniPage(),sc=$('cniScale').value,one=cniOne(),lay=one?'one':$('cniLay').value;let w0,h0;
+  if(f==='custom'){w0=Math.max(20,+$('cniCW').value||85.6);h0=Math.max(20,+$('cniCH').value||54)}else if(f==='free'){const im=CNI.r||CNI.v,ar=im?im.width/im.height:1/1.414;w0=Math.min(PW-30,(PH-60)*ar);h0=w0/ar;if(sc!=='full'){w0*=.8;h0*=.8}}else[w0,h0]=CNI_FMT[f];
+  if(one){let k=sc==='full'?Math.min((PW-30)/w0,(PH-60)/h0):(f==='free'?1:+sc);k=Math.min(k,(PW-24)/w0,(PH-50)/h0);return[w0*k,h0*k,k]}
+  let k=sc==='full'?(lay==='row'||lay==='two'?(PW-30)/2/w0:(PW-40)/w0):+sc;
+  const cols=lay==='col'?1:2,rows=lay==='row'?1:2,gap=lay==='col'?18:10,maxW=(PW-24-(cols-1)*gap)/cols,maxH=(PH-60-(rows-1)*gap)/rows;k=Math.min(k,maxW/w0,maxH/h0);return[w0*k,h0*k,k]}
+/* mise en page automatique : position (mm) du coin haut-gauche de chaque carte */
+function cniAuto(){const[PW,PH]=cniPage(),[w,h]=cniCard(),lay=$('cniLay').value,L=[];if(cniOne()){L.push(['r',(PW-w)/2,Math.max(12,(PH-h)/2-8)]);return L}
+  if(lay==='col'){const g=18,th=2*h+g,y0=Math.max(18,(PH-th)/2-10);L.push(['r',(PW-w)/2,y0],['v',(PW-w)/2,y0+h+g])}
+  else if(lay==='row'){const g=10,tw=2*w+g,x0=(PW-tw)/2,y0=Math.max(18,(PH-h)/2-20);L.push(['r',x0,y0],['v',x0+w+g,y0])}
+  else{const g=10,tw=2*w+g,x0=(PW-tw)/2,gy=22,th=2*h+gy,y0=Math.max(15,(PH-th)/2-10);L.push(['r',x0,y0],['v',x0+w+g,y0],['r',x0,y0+h+gy],['v',x0+w+g,y0+h+gy])}
+  return L}
+function cniLayout(){const L=cniAuto();if(CNI.pos&&CNI.pos.length===L.length)return CNI.pos;return L}
+function cniFace(side,W,H){const im=CNI[side];const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W));c.height=Math.max(1,Math.round(H));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(!im)return c;
+  const t=(CNI.tilt[side]||0)*Math.PI/180,ar=im.width/im.height,cr=W/H;x.save();x.translate(W/2,H/2);x.rotate(t);
+  let dw=W,dh=H;if(Math.abs(ar/cr-1)>.12){if(ar>cr){dh=W/ar}else{dw=H*ar}}const z=1+Math.abs(Math.sin(t))*Math.max(cr,1/cr);x.drawImage(im,-dw*z/2,-dh*z/2,dw*z,dh*z);x.restore();return c}
+function cniRender(dpi,overlay){const[PW,PH]=cniPage(),mm=dpi/25.4,c=document.createElement('canvas');c.width=Math.round(PW*mm);c.height=Math.round(PH*mm);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  const[w,h]=cniCard(),L=cniLayout(),R=$('cniRound').checked?3.18*(w/85.6)*mm:0,col=$('cniCol').value,wm=$('cniWm').value.trim();let bottom=0;
+  L.forEach(([s,px,py],li)=>{const X=px*mm,Y=py*mm,W=w*mm,H=h*mm;let f=cniFace(s,W,H);
+    if(col!=='color'){const fx=f.getContext('2d'),id=fx.getImageData(0,0,f.width,f.height),d=id.data;for(let i=0;i<d.length;i+=4){let g=.299*d[i]+.587*d[i+1]+.114*d[i+2];if(col==='bw')g=g<150?Math.max(0,g*.55):Math.min(255,g*1.15);d[i]=d[i+1]=d[i+2]=g}fx.putImageData(id,0,0)}
+    x.save();if(R){x.beginPath();x.roundRect(X,Y,W,H,R);x.clip()}x.drawImage(f,X,Y,W,H);
+    if(wm){x.globalAlpha=.28;x.fillStyle=col==='color'?'#1f3a93':'#333';x.font=`700 ${Math.round(H*.085)}px Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.translate(X+W/2,Y+H/2);x.rotate(-Math.atan2(H,W));const d=Math.hypot(W,H);for(let k=-2;k<=2;k++)x.fillText(wm,0,k*H*.22,d*.95)}
+    x.restore();
+    if($('cniCut').checked){x.strokeStyle='#000';x.lineWidth=Math.max(1,.2*mm);const o=2*mm,l=5*mm;[[X,Y,-1,-1],[X+W,Y,1,-1],[X,Y+H,-1,1],[X+W,Y+H,1,1]].forEach(([a,b,sx,sy])=>{x.beginPath();x.moveTo(a+sx*o,b);x.lineTo(a+sx*(o+l),b);x.moveTo(a,b+sy*o);x.lineTo(a,b+sy*(o+l));x.stroke()})}
+    if(!CNI[s]&&overlay){if(cniOne()&&s==='r'){x.fillStyle='#98a2b3';x.font=`600 ${Math.round(4*mm)}px Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(tr('Importez le document'),X+W/2,Y+H/2)}else x.fillStyle='#98a2b3';x.font=`600 ${Math.round(4*mm)}px Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(s==='r'?tr('Recto : importez la face avant'):tr('Verso : importez la face arrière'),X+W/2,Y+H/2)}
+    if(overlay&&CNI.drag&&CNI.drag.i===li){x.strokeStyle='#e0a526';x.lineWidth=2;x.setLineDash([6,4]);x.strokeRect(X-2,Y-2,W+4,H+4);x.setLineDash([])}
+    bottom=Math.max(bottom,py+h)});
+  if(overlay&&CNI.guides){x.strokeStyle='#e0a526';x.lineWidth=1.5;x.setLineDash([5,4]);CNI.guides.forEach(([k,v])=>{x.beginPath();if(k==='x'){x.moveTo(v*mm,0);x.lineTo(v*mm,c.height)}else{x.moveTo(0,v*mm);x.lineTo(c.width,v*mm)}x.stroke()});x.setLineDash([])}
+  const lines=[$('cniNote').value.trim(),$('cniDate').checked?new Date().toLocaleDateString(LOC(),{day:'2-digit',month:'long',year:'numeric'}):''].filter(Boolean);
+  let ty=(bottom+10)*mm;x.fillStyle='#222';x.textAlign='center';x.textBaseline='top';x.font=`600 ${Math.round(4.2*mm)}px Arial,sans-serif`;lines.forEach(t=>{x.fillText(t,c.width/2,ty,c.width-30*mm);ty+=6.5*mm});
+  if(CNI.stamp){const sw=40*mm,sh=sw*CNI.stamp.height/CNI.stamp.width,sx=c.width-sw-22*mm,sy=Math.min(c.height-sh-15*mm,ty+2*mm);x.drawImage(CNI.stamp,sx,sy,sw,sh)}
+  return c}
+function cniDraw(){cancelAnimationFrame(cniDraw.r);cniDraw.r=requestAnimationFrame(()=>{const c=cniRender(72,true),v=$('cniCv');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)})}
+function cniThumbs(){['r','v'].forEach(s=>{const t=$('cniTh'+s.toUpperCase());t.innerHTML='';if(CNI[s]){const c=cniFace(s,428,270);const im=new Image();im.src=c.toDataURL('image/jpeg',.8);t.append(im)}else t.textContent=tr('Aucune image')});
+  ['r','v'].forEach(s=>document.querySelectorAll(`#cniEd [data-s="${s}"]`).forEach(b=>{if(b.dataset.ca!=='imp')b.disabled=!CNI[s]}))}
+async function cniImport(side,file){if(!file)return;try{const c=await loadImg(file,3000);const out=await tassoEditImage(c,'carte');CNI[side]=out||c;CNI.tilt[side]=0;$('cniTilt'+side.toUpperCase()).value=0;$('cniTilt'+side.toUpperCase()+'V').textContent='0°';cniThumbs();cniDraw();say('cniMsg',out?tr('Face recadrée et redressée.'):tr('Image ajoutée sans recadrage : touchez « ✂ Recadrer, redresser » si besoin.'))}catch(e){say('cniMsg',tr('Image illisible.'),true)}}
+$('cniInR').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('r',f)};
+$('cniInV').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('v',f)};
+$('cniEd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ca){const s=b.dataset.s,c=CNI[s];if(!c)return;
+    if(b.dataset.ca==='crop'){const o=await tassoEditImage(c,'carte');if(o){CNI[s]=o;CNI.tilt[s]=0;$('cniTilt'+s.toUpperCase()).value=0}}
+    else if(b.dataset.ca==='ret'){const o=await tassoEditImage(c,'retouche');if(o)CNI[s]=o}
+    else if(b.dataset.ca==='rot'){const r=document.createElement('canvas');r.width=c.height;r.height=c.width;const x=r.getContext('2d');x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);CNI[s]=r}
+    else if(b.dataset.ca==='del'){CNI[s]=null}
+    cniThumbs();cniDraw();return}
+  if(b.dataset.al){cniAlign(b.dataset.al);return}});
+function cniAlign(a){const[PW,PH]=cniPage(),[w,h]=cniCard();let L=cniLayout().map(q=>q.slice());
+  if(a==='reset'){CNI.pos=null;cniDraw();say('cniMsg',tr('Mise en page automatique rétablie.'));return}
+  const xs=L.map(q=>q[1]),ys=L.map(q=>q[2]),minX=Math.min(...xs),maxX=Math.max(...xs)+w,minY=Math.min(...ys),maxY=Math.max(...ys)+h,gw=maxX-minX,gh=maxY-minY;
+  const lay=$('cniLay').value;
+  if(a==='eq'&&cniOne()){cniDraw();return}
+  if(a.startsWith('h:')&&(lay==='col'||cniOne())){L.forEach(q=>q[1]=a==='h:l'?15:a==='h:r'?PW-15-w:(PW-w)/2);CNI.pos=L;cniDraw();return}
+  if(a.startsWith('v:')&&(lay==='row'||cniOne())){L.forEach(q=>q[2]=a==='v:t'?15:a==='v:b'?PH-35-h:(PH-h)/2);CNI.pos=L;cniDraw();return}
+  let dx=0,dy=0;if(a==='h:l')dx=15-minX;if(a==='h:c')dx=(PW-gw)/2-minX;if(a==='h:r')dx=PW-15-maxX;if(a==='v:t')dy=15-minY;if(a==='v:m')dy=(PH-gh)/2-minY;if(a==='v:b')dy=PH-35-maxY;
+  if(a==='eq'){/* aligner les bords : même colonne ou même ligne */const lay=$('cniLay').value;if(lay==='col'){const x0=L[0][1];L.forEach(q=>q[1]=x0)}else{const y0=L[0][2];L.forEach((q,i)=>{if(i<2)q[2]=y0})}}
+  L.forEach(q=>{q[1]+=dx;q[2]+=dy});CNI.pos=L;cniDraw()}
+['R','V'].forEach(S=>{$('cniTilt'+S).oninput=e=>{CNI.tilt[S.toLowerCase()]=+e.target.value;$('cniTilt'+S+'V').textContent=(+e.target.value).toFixed(1)+'°';cniDraw()};$('cniTilt'+S).onchange=()=>cniThumbs()});
+['cniMode','cniFmt','cniScale','cniLay','cniOri','cniCol','cniDpi','cniCW','cniCH','cniRound','cniCut','cniDate','cniWm','cniNote'].forEach(id=>{$(id).addEventListener('input',()=>{if(['cniMode','cniFmt','cniScale','cniLay','cniOri','cniCW','cniCH'].includes(id))CNI.pos=null;if(id==='cniMode'){$('cniRound').checked=!cniOne();cniModeUI()}$('cniCustom').hidden=$('cniFmt').value!=='custom';cniSave();cniDraw()})});
+/* glisser une face sur l'aperçu, avec aimantation sur l'autre face et le centre */
+(()=>{const cv=$('cniCv');const mmAt=e=>{const r=cv.getBoundingClientRect(),[PW,PH]=cniPage();return[(e.clientX-r.left)/r.width*PW,(e.clientY-r.top)/r.height*PH]};
+  cv.addEventListener('pointerdown',e=>{const[mx,my]=mmAt(e),[w,h]=cniCard(),L=cniLayout().map(q=>q.slice());const i=L.findIndex(q=>mx>=q[1]&&mx<=q[1]+w&&my>=q[2]&&my<=q[2]+h);if(i<0)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}CNI.pos=L;CNI.drag={i,mx,my,x0:L[i][1],y0:L[i][2]};cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{const d=CNI.drag;if(!d)return;const[mx,my]=mmAt(e),[w,h]=cniCard(),[PW,PH]=cniPage(),L=CNI.pos;let x=d.x0+mx-d.mx,y=d.y0+my-d.my;const G=[],sn=2.5;
+    const cx=[PW/2-w/2],cy=[PH/2-h/2];L.forEach((q,j)=>{if(j!==d.i){cx.push(q[1]);cy.push(q[2]);cy.push(q[2]+h+18);cy.push(q[2]-h-18)}});
+    for(const v of cx)if(Math.abs(x-v)<sn){x=v;G.push(['x',v===PW/2-w/2?PW/2:v]);break}
+    for(const v of cy)if(Math.abs(y-v)<sn){y=v;G.push(['y',v]);break}
+    L[d.i][1]=Math.max(0,Math.min(PW-w,x));L[d.i][2]=Math.max(0,Math.min(PH-h,y));CNI.guides=G;cniDraw()});
+  const up=()=>{if(CNI.drag){CNI.drag=null;CNI.guides=null;cv.style.cursor='grab';cniDraw()}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
+/* PDF minimal (une image JPEG par page), sans bibliothèque */
+function tassoSimplePdf(list,title){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const n=list.length,obj=(k,s,bin)=>{offs[k]=len;push(`${k} 0 obj\n`+s);if(bin){push(bin);push('\nendstream')}push('\nendobj\n')};
+  const kids=list.map((_,i)=>`${3+i*3} 0 R`).join(' ');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  list.forEach((pg,i)=>{const b=3+i*3,W=(pg.wmm/25.4*72).toFixed(2),H=(pg.hmm/25.4*72).toFixed(2),jpg=atob(pg.canvas.toDataURL('image/jpeg',.9).split(',')[1]),J=new Uint8Array(jpg.length);for(let k=0;k<jpg.length;k++)J[k]=jpg.charCodeAt(k);const ct=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(b,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${b+2} 0 R >> >> /Contents ${b+1} 0 R >>`);obj(b+1,`<< /Length ${ct.length} >>\nstream\n${ct}\nendstream`);
+    obj(b+2,`<< /Type /XObject /Subtype /Image /Width ${pg.canvas.width} /Height ${pg.canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${J.length} >>\nstream\n`,J)});
+  const inf=3+n*3;obj(inf,`<< /Producer (TASSO' DOC/SCAN manager) /Title (${String(title||'Document').replace(/[()\\]/g,' ').replace(/[^\x20-\x7e]/g,'_')}) >>`);
+  const xref=len;let x=`xref\n0 ${inf+1}\n0000000000 65535 f \n`;for(let k=1;k<=inf;k++)x+=String(offs[k]).padStart(10,'0')+' 00000 n \n';push(x+`trailer\n<< /Size ${inf+1} /Root 1 0 R /Info ${inf} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
+function cniPdfBytes(c,PWmm,PHmm){return tassoSimplePdf([{canvas:c,wmm:PWmm,hmm:PHmm}],'Montage A4')}
+function cniPdfBytesOld(c,PWmm,PHmm){const jpg=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),J=new Uint8Array(jpg.length);for(let i=0;i<jpg.length;i++)J[i]=jpg.charCodeAt(i);
+  const W=(PWmm/25.4*72).toFixed(2),H=(PHmm/25.4*72).toFixed(2),enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const content=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  const obj=(n,s,bin)=>{offs[n]=len;push(`${n} 0 obj\n`+s);if(bin){push(bin);push('\nendstream')}push('\nendobj\n')};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+  obj(4,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  obj(5,`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${J.length} >>\nstream\n`,J);
+  obj(6,`<< /Producer (TASSO' DOC/SCAN manager) /Title (Montage A4) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)}) >>`);
+  const xref=len;let x=`xref\n0 7\n0000000000 65535 f \n`;for(let n=1;n<=6;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';push(x+`trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out}
+async function cniMake(){if(cniOne()?!CNI.r:(!CNI.r&&!CNI.v)){say('cniMsg',tr('Importez au moins une face de la carte.'),true);return null}
+  const[PW,PH]=cniPage();toast(tr('Préparation du PDF…'));await new Promise(r=>setTimeout(r,30));const c=cniRender(+$('cniDpi').value,false);const b=cniPdfBytes(c,PW,PH);c.width=0;
+  return new File([b],(cniOne()?'Document_A4_':'CNI_recto_verso_A4_')+new Date().toISOString().slice(0,10)+'.pdf',{type:'application/pdf'})}
+function cniDownload(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+$('cniPdf').onclick=$('cniPdf2').onclick=async()=>{const f=await cniMake();if(!f)return;cniDownload(f);say('cniMsg',tr('PDF A4 enregistré')+' ('+Math.round(f.size/1024)+' Ko).')};
+$('cniShare').onclick=async()=>{const f=await cniMake();if(!f)return;if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(e){}}else cniDownload(f)};
+$('cniPrint').onclick=async()=>{const f=await cniMake();if(!f)return;const coarse=matchMedia('(pointer:coarse)').matches;if(coarse&&navigator.canShare&&navigator.canShare({files:[f]})){toast(tr('Choisissez « Imprimer » ou l\'application de votre imprimante.'));navigator.share({files:[f]}).catch(()=>{});return}
+  const u=URL.createObjectURL(f),fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0';fr.src=u;document.body.append(fr);fr.onload=()=>setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){window.open(u,'_blank')}},300);setTimeout(()=>fr.remove(),180000)};
+$('cniToPdf').onclick=async()=>{const f=await cniMake();if(!f)return;$('cniEd').hidden=true;toTassoPdfFiles([f])};
+$('cniStamp').onclick=()=>{if(!window.TCACHET)return;TCACHET.open({insertLabel:tr('Placer sur la feuille'),onInsert:cv=>{CNI.stamp=cv;$('cniStampX').hidden=false;cniDraw()}})};
+$('cniStampX').onclick=()=>{CNI.stamp=null;$('cniStampX').hidden=true;cniDraw()};
+$('cniClose').onclick=()=>{if((CNI.r||CNI.v)&&!confirm(tr('Fermer le montage CNI ? Les images importées seront oubliées (rien n\'est enregistré).')))return;$('cniEd').hidden=true;CNI.r=CNI.v=null;CNI.pos=null;CNI.stamp=null;$('cniStampX').hidden=true};
 /* créateur de cachets (tasso-cachet.js) */
 function cachetOpen(){if(!window.TCACHET){alert(tr('Créateur de cachets indisponible : fichier tasso-cachet.js manquant.'));return}
   TCACHET.open({insertLabel:tr('Ajouter aux photos'),onInsert:async cv=>{const b=await new Promise(r=>cv.toBlob(r,'image/png'));const f=new File([b],'cachet.png',{type:'image/png'});tab('cam');await $('inCam').onchange(fakeEv([f]));camMsg(tr('Cachet ajouté aux photos : touchez « Enregistrer » pour le garder, ou insérez-le dans un PDF depuis TASSO\' PDF (Atelier > 🔵 Cachet).'))}})}
@@ -2105,13 +2282,22 @@ async function cvAddTo(doc,it,L){if(it.pdf){const src=await L.PDFDocument.load(n
 async function cvFinish(doc,L,pw){doc.setProducer("TASSO'");doc.setCreator("TASSO'");if(pw){await doc.flush();await pdfLibEncrypt(doc,L,pw)}return new Uint8Array(await doc.save({useObjectStreams:!pw}))}
 $('cvGo').onclick=async()=>{const items=cvItems.filter(i=>!i.err);if(!items.length)return;let pw='';if($('cvLock').checked){pw=$('cvPw').value;if(pw!==$('cvPw2').value){say('cvMsg',tr('Les deux mots de passe ne sont pas identiques.'));return}if(!pdfPwOk(pw)){say('cvMsg',tr('Mot de passe du PDF : 4 à 32 caractères, lettres sans signes spéciaux (les accents courants sont acceptés).'));return}}
   const base=($('cvName').value.trim()||'Document').replace(/[\\/:*?"<>|]+/g,'-');$('cvGo').disabled=true;
-  try{const L=await pdflibLoad();
+  let L=null;try{L=await pdflibLoad()}catch(e){console.warn(e)}
+  if(!L){/* bibliothèque PDF indisponible : conversion simplifiée intégrée (images seulement) */
+    if(pw){say('cvMsg',tr('La protection par mot de passe demande le module PDF complet, qui n\'a pas pu se charger. Décochez la protection ou réessayez avec Internet.'));$('cvGo').disabled=false;return}
+    try{const pages=[];let skipped=0;for(let k=0;k<items.length;k++){const it=items[k];if(it.pdf){skipped++;continue}say('cvMsg',`${tr('Conversion')} ${k+1} / ${items.length}…`);let c=await loadImg(it.f,2600);if(it.rot){const r=document.createElement('canvas');r.width=it.rot%2?c.height:c.width;r.height=it.rot%2?c.width:c.height;const x=r.getContext('2d');x.translate(r.width/2,r.height/2);x.rotate(it.rot*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);c=r}
+        const land=c.width>c.height,PW=land?297:210,PH=land?210:297,mm=150/25.4,pg=document.createElement('canvas');pg.width=Math.round(PW*mm);pg.height=Math.round(PH*mm);const x=pg.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,pg.width,pg.height);const m=10*mm,k2=Math.min((pg.width-2*m)/c.width,(pg.height-2*m)/c.height);x.drawImage(c,(pg.width-c.width*k2)/2,(pg.height-c.height*k2)/2,c.width*k2,c.height*k2);pages.push({canvas:pg,wmm:PW,hmm:PH})}
+      if(!pages.length){say('cvMsg',tr('La conversion a échoué.')+' '+tr('Le module PDF n\'a pas pu se charger.'));return}
+      const by=tassoSimplePdf(pages,base);if(await save(base+'.pdf',new Blob([by],{type:'application/pdf'}),'cvMsg'))say('cvMsg',`${tr('PDF enregistré (mode simplifié)')} : ${pages.length} ${pages.length>1?tr('pages'):tr('page')}`+(skipped?` — ${skipped} ${tr('PDF ignoré(s)')}`:'')+'.')}
+    catch(err){say('cvMsg',tr('La conversion a échoué.')+' '+(err&&err.message||String(err)))}finally{cvDraw()}
+    return}
+  try{
     if(cvOut==='one'){const doc=await L.PDFDocument.create();for(let k=0;k<items.length;k++){say('cvMsg',`${tr('Conversion')} ${k+1} / ${items.length}…`);await cvAddTo(doc,items[k],L)}const by=await cvFinish(doc,L,pw);
       if(await save(base+'.pdf',new Blob([by],{type:'application/pdf'}),'cvMsg'))say('cvMsg',`${tr('PDF enregistré')} : ${doc.getPageCount()} ${doc.getPageCount()>1?tr('pages'):tr('page')}, ${(by.length/1024/1024).toFixed(1)} Mo.`+(pw?' '+tr('Protégé par mot de passe (AES 128 bits).'):''))}
     else{const files=[],used={};for(let k=0;k<items.length;k++){say('cvMsg',`${tr('Conversion')} ${k+1} / ${items.length}…`);const doc=await L.PDFDocument.create();await cvAddTo(doc,items[k],L);let nm=items[k].name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]+/g,'-')||base+'-'+(k+1);if(used[nm])nm+='-'+(++used[nm]);else used[nm]=1;files.push([nm+'.pdf',await cvFinish(doc,L,pw)])}
       if($('cvZip').checked||files.length===1){if(files.length===1?await save(files[0][0],new Blob([files[0][1]],{type:'application/pdf'}),'cvMsg'):await save(base+' (PDF).zip',zipStore(files),'cvMsg'))say('cvMsg',`${files.length} ${files.length>1?tr('PDF enregistrés'):tr('PDF enregistré')}${files.length>1?' '+tr('dans un fichier ZIP'):''}.`)}
       else{let n=0;for(const[nm,by]of files){if(await save(nm,new Blob([by],{type:'application/pdf'}),'cvMsg'))n++;await new Promise(r=>setTimeout(r,700))}say('cvMsg',`${n} ${tr('PDF enregistrés')}.`)}}}
-  catch(err){say('cvMsg',tr('La conversion a échoué.')+' '+(err&&err.message||''))}finally{cvDraw()}};
+  catch(err){console.error(err);say('cvMsg',tr('La conversion a échoué.')+' '+(err&&err.message||String(err))+' — '+tr('Envoyez une capture de ce message pour que le problème soit corrigé.'))}finally{cvDraw()}};
 $('cvEdit').onclick=async()=>{const items=cvItems.filter(i=>!i.err);$('cvEd').hidden=true;for(const it of items){if(it.pdf){await importPdf(it.f);continue}try{const c=await loadImg(it.f,2600);let s=c;if(it.rot){const r=document.createElement('canvas');r.width=it.rot%2?c.height:c.width;r.height=it.rot%2?c.width:c.height;const x=r.getContext('2d');x.translate(r.width/2,r.height/2);x.rotate(it.rot*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);s=r}
     const p={src:s,geo:{kind:'persp',interp:'smooth',pts:fullPts(s,0)},rot:0,filter:'orig',a4:false,raw:true};render(p);pages.push(p)}catch(e){}}
   if(!$('docName').value.trim())$('docName').value=$('cvName').value.trim();drawPages();tab('doc');say('docMsg',`${items.length} ${tr('fichier(s) ajouté(s) au document : touchez ✍ sous une page pour signer ou annoter.')}`)};
@@ -3040,6 +3226,8 @@ const HM_TOOLS=[
  ['sf','Effet document scanné','#94a3b8','#475569','t:DOC'],
  ['lock','Protéger un PDF','#4ade80','#15803d','g:lock'],
  ['id',"Photo d'identité",'#60a5fa','#1d4ed8','g:person'],
+ ['cni','CNI recto verso sur A4','#93c5fd','#1d4ed8','t:CNI'],
+ ['doca4','Passeport ou document centré sur A4','#a5b4fc','#4338ca','t:A4'],
  ['mt','Montage recto verso','#fdba74','#ea580c','t:IRCC'],
  ['ret','Retouche photo','#f472b6','#be185d','t:IMG'],
  ['qr','QR / codes-barres','#64748b','#13233a','t:QR'],
@@ -3086,6 +3274,8 @@ function hmGo(k){
   else if(k==='ia')iaHub();
   else if(k.startsWith('density:')){const d=k.slice(8);try{localStorage.setItem('tasso_density',d)}catch(e){}applyDensity(d);setTimeout(()=>{if(typeof dockApply==='function')dockApply();if(typeof pdfFit==='function')pdfFit()},60)}
   else if(k==='cachet')cachetOpen();
+  else if(k==='cni')cniOpen('two');
+  else if(k==='doca4')cniOpen('one');
   else if(k==='iaset'){if(window.TIA)TIA.settings()}
   else if(k==='ver')toast($('ready').textContent);
   else if(k==='photos'){tab('cam');$('camGal').scrollIntoView({block:'start'})}}
@@ -3103,7 +3293,7 @@ const MB_MENUS={
  file:[['open','📥 Ouvrir des fichiers…','Ctrl+O'],['pdf:open','📂 Ouvrir un PDF à éditer…'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['save','💾 Enregistrer les pages en PDF','Ctrl+S'],['pdf:print','🖨 Imprimer le PDF ouvert (avec aperçu)'],['tpdf','📕 TASSO\' PDF (lire, annoter, éditer)'],['-'],['install','⤓ Installer l\'application']],
  edit:[['ret','🎨 Retouche photo'],['sign','✍ Signer un PDF'],['sf','🖨 Effet document scanné'],['rz','🗜 Réduire la taille d\'un fichier'],['lock','🔒 Protéger un PDF par mot de passe']],
  view:[['home','🏠 Accueil'],['density:normal','🔍 Affichage normal'],['density:compact','🔎 Affichage compact (éléments plus petits)'],['density:mini','🔬 Affichage très compact (plus fin encore)'],['-'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
- tools:[['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 TASSO\' PDF']],
+ tools:[['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Passeport ou document centré sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 TASSO\' PDF']],
  pdf:[['pdf:open','📂 Ouvrir un PDF dans TASSO\' PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['pdf:zone','🔎 Zoom sur une zone (tracer un rectangle)'],['pdf:print','🖨 Imprimer avec aperçu'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['pdf:stamp','🔵 Insérer un cachet (Atelier)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
  help:[['about','ⓘ À propos (qui a fait quoi)'],['ver','🔎 Version installée']]};
 function mbClose(){$('mbDrop').hidden=true;document.querySelectorAll('#menubar [data-mb]').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -3155,7 +3345,7 @@ $('logoHome').onclick=()=>hmGo('home');$('hdrBack').onclick=()=>{if(history.stat
 
 /* ---------- outils d'image de DOC/SCAN mis à la disposition de TASSO' PDF ---------- */
 function tassoEditImage(cv,kind){return new Promise(res=>{
-  if(kind==='document'){const p={src:cv,geo:{kind:'curve',interp:'smooth',pts:autoPts(cv)||fullPts(cv,.03)},rot:0,filter:'magic',a4:false};render(p);pages.push(p);const i=pages.length-1;drawPages();
+  if(kind==='document'||kind==='carte'){const p={src:cv,geo:{kind:'curve',interp:'smooth',pts:autoPts(cv)||fullPts(cv,.03)},rot:0,filter:kind==='carte'?'orig':'magic',a4:false};render(p);pages.push(p);const i=pages.length-1;drawPages();
     const fin=ok=>{$('edOk').removeEventListener('click',onOk);$('edDel').removeEventListener('click',onDel);const q=ok?pages[i]:null,out=q&&q.out;const k=q?pages.indexOf(q):pages.indexOf(p);if(k>=0){pages.splice(k,1);drawPages()}res(out||null)};
     const onOk=()=>setTimeout(()=>fin(true),0),onDel=()=>setTimeout(()=>fin(false),0);
     $('edOk').addEventListener('click',onOk);$('edDel').addEventListener('click',onDel);openEd(i);$('edDel').textContent=tr('Annuler')}
@@ -3179,9 +3369,11 @@ async function toTassoPdfFiles(files){try{const T=await pdfApi();if(files&&files
 function toTassoPdf(blob,name){if(!blob){tab('pdf');return}const f=blob instanceof File?blob:new File([blob],name||'document.pdf',{type:blob.type||'application/pdf'});return toTassoPdfFiles([f])}
 async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=await pdfApi(),d=$('pdfFrame').contentDocument,w=$('pdfFrame').contentWindow;if(c==='ia'){w.tpdfIA&&w.tpdfIA();return}if(c==='print'){w.tpdfPrint&&w.tpdfPrint();return}if(c==='zone'){w.tpdfZone&&w.tpdfZone();return}if(c==='cmyk'){w.tpdfCmyk&&w.tpdfCmyk();return}if(c==='stamp'){w.tpdfStamp&&w.tpdfStamp();return}if(c.startsWith('page:')){w.tpdfPageEdit&&w.tpdfPageEdit(c.slice(5));return}if(c.startsWith('mode:'))T.setMode(c.slice(5));else{const b=d.getElementById(c);if(b)b.click()}}catch(e){console.warn(e)}}
 $('pdfIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)toTassoPdfFiles(f)};
+/* version Windows : un PDF double-cliqué dans l'Explorateur arrive dans la fenêtre déjà ouverte */
+if(location.hostname==='127.0.0.1'&&location.port==='8765'){const tick=async()=>{try{const r=await fetch('/__pending',{cache:'no-store'});if(r.status===200){const nm=decodeURIComponent(r.headers.get('x-name')||'document.pdf'),b=await r.blob();window.focus();await toTassoPdfFiles([new File([b],nm,{type:'application/pdf'})]);setTimeout(tick,200);return}}catch(e){}setTimeout(tick,2000)};setTimeout(tick,800)}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v68)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v70)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>

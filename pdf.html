@@ -303,6 +303,35 @@ html.embed.sbmini #sbZoom .zl{display:none}
 #atelier .tool{flex:none;width:40px;height:34px;color:#eef2f7;font-family:system-ui,'Segoe UI Symbol','Segoe UI Emoji','Noto Color Emoji',sans-serif;-webkit-font-smoothing:antialiased}
 #atelier .tool svg{width:20px;height:20px}
 @media (max-height:760px){#atelier .tool{height:30px;font-size:16px}#atelier .tools{gap:1px;padding:3px 0}}
+
+/* v70 : onglets des documents ouverts (une fenêtre par document) */
+#docTabs{display:flex;align-items:flex-end;gap:3px;background:#d6dde6;padding:4px 6px 0;overflow-x:auto;scrollbar-width:thin;flex:none;border-bottom:1px solid #b9c3cf}
+#docTabs.hidden{display:none}
+.dtab{display:flex;align-items:center;gap:4px;max-width:230px;min-width:90px;padding:5px 4px 5px 10px;border-radius:8px 8px 0 0;background:#c3ccd7;color:#1b2533;font-size:12.5px;cursor:pointer;border:1px solid #aeb9c6;border-bottom:0;flex:none}
+.dtab:hover{background:#ccd5df}.dtab.on{background:#fff;font-weight:700;box-shadow:0 -2px 0 var(--gold) inset}
+.dtab .dn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtab .dx{border:0;background:none;font-size:12px;cursor:pointer;border-radius:4px;width:22px;height:22px;color:#4a5566;flex:none}.dtab .dx:hover{background:#c62828;color:#fff}
+.dplus{border:0;background:none;font-size:18px;cursor:pointer;padding:2px 10px;color:#1b2533;flex:none}.dplus:hover{background:#c3ccd7;border-radius:6px}
+html.embed #app{grid-template-rows:auto auto minmax(0,1fr) auto}
+html.embed #sideBar{grid-row:1/5}
+html.embed #docTabs{grid-row:1;grid-column:2}html.embed.sbright #docTabs{grid-column:1}
+html.embed #searchbar{grid-row:2}html.embed #main{grid-row:3}html.embed #statusbar{grid-row:4}
+/* v70 : barre latérale lisible et homogène (un seul fond, titres de sections) */
+html.embed #topbar,html.embed #modes,html.embed #toolbar,html.embed #sbZoom{background:transparent}
+html.embed #topbar::before,html.embed #modes::before,html.embed #toolbar::before{display:block;font:700 10px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);padding:8px 6px 3px}
+html.embed #topbar::before{content:"Document"}html.embed #modes::before{content:"Modes"}html.embed #toolbar::before{content:"Outils du mode"}
+html.embed #modes{border-top:1px solid rgba(255,255,255,.16)}
+html.embed #modes button{color:#f2f5f9;opacity:1}
+html.embed #modes button:hover{background:rgba(255,255,255,.1)}
+html.embed #modes button.on{color:#fff;background:rgba(255,255,255,.18);font-weight:700}
+html.embed #toolbar{border-top:1px solid rgba(255,255,255,.16);color:#f2f5f9}
+html.embed #toolbar .tb{color:#f2f5f9;background:transparent;border-color:transparent}
+html.embed #toolbar .tb:hover{background:rgba(255,255,255,.12)}
+html.embed #toolbar .tb.on{background:var(--gold);color:var(--navy);border-color:transparent;font-weight:700}
+html.embed #toolbar label,html.embed #toolbar span:not(.i),html.embed #toolbar small,html.embed #toolbar .lbl{color:#f2f5f9}
+html.embed #toolbar select,html.embed #toolbar input:not([type=color]):not([type=range]):not([type=checkbox]){background:#fff;color:#1b2533;border:1px solid rgba(255,255,255,.4);border-radius:6px}
+html.embed #topbar .tb,html.embed #topbar .ib{color:#f2f5f9}
+html.embed.sbmini #topbar::before,html.embed.sbmini #modes::before,html.embed.sbmini #toolbar::before{display:none}
 </style>
 </head>
 <body>
@@ -559,7 +588,7 @@ if (typeof module !== 'undefined') module.exports = TPCrypt;
    Conception et direction : NKENLIFACK Florent TASSO' NDOMBOU
    Développement : Claude (Anthropic), à la demande de M. TASSO'
    ===================================================================== */
-const APP = { name: "TASSO' PDF", version: '1.7 (module de TASSO\' DOC/SCAN manager)', date: 'novembre 2026' };
+const APP = { name: "TASSO' PDF", version: '1.8 (module de TASSO\' DOC/SCAN manager)', date: 'novembre 2026' };
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 function h(tag, attrs, ...kids) {
@@ -2195,6 +2224,7 @@ function showAbout() {
     ['Assistant IA (corriger, reformuler, traduire, résumer, rédiger, lire une page scannée, dessiner une forme, supprimer le fond)', 'Demandé par NKENLIFACK Florent TASSO\' NDOMBOU ; intégré par Claude. Texte et images : Gemini (Google), Groq ou IA locale de Chrome (ordinateur) ; détourage : modèle RMBG-1.4 de BRIA AI avec Transformers.js (Hugging Face), exécuté dans l\'appareil'],
     ['Outils de texte et de paragraphe (justifier, barrer, espacement des lettres, listes, retraits, casse, rechercher / remplacer)', 'Demandés par NKENLIFACK Florent TASSO\' NDOMBOU ; programmés par Claude'],
     ['Impression avec aperçu, zoom sur une zone, sélecteur de couleur à curseurs (TSL, RVB, CMJN), export CMJN et séparations pour l\'offset, créateur de cachets (modèles et cachet vierge)', 'Demandés par NKENLIFACK Florent TASSO\' NDOMBOU ; programmés par Claude'],
+    ['Plusieurs documents ouverts, chacun dans sa fenêtre (onglets), coller un texte copié dans une zone de texte de l\'Atelier, barre latérale lisible', 'Demandés par NKENLIFACK Florent TASSO\' NDOMBOU ; programmés par Claude'],
     ['Date', APP.date],
     ['Fonctionnement', 'Entièrement hors ligne : vos documents ne quittent jamais votre appareil.']
   ];
@@ -4678,7 +4708,7 @@ function textTools(L, ta) {
     h('div', { class: 'mbs' }, b('→ Retrait', 'Retrait de début de ligne', lines(l => l.trim() ? ' ' + l : l)), b('← Retrait', 'Supprimer le retrait', lines(l => l.replace(/^[   \t]+/, ''))), b('¶ Espacer', 'Ligne vide entre les paragraphes', t => t.split(/\n+/).join('\n\n')), b('¶ Resserrer', 'Supprimer les lignes vides', t => t.replace(/\n\s*\n+/g, '\n'))),
     h('div', { class: 'mbs' }, b('ABC', 'MAJUSCULES', t => t.toUpperCase()), b('abc', 'minuscules', t => t.toLowerCase()), b('Abc.', 'Majuscule en début de phrase', sentence), b('Abc Abc', 'Majuscule à chaque mot', title), b('␣ Espaces', 'Supprimer espaces doubles et espaces en fin de ligne', t => t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').trim()), b('« »', 'Guillemets français', t => t.replace(/"([^"]*)"/g, '« $1 »'))),
     h('div', { class: 'mbs' }, h('button', { class: 'mb', title: 'Rechercher et remplacer dans le texte', onclick: async () => { const q = await prompt2('Rechercher :'); if (!q) return; const r = await prompt2('Remplacer « ' + q + ' » par :'); if (r == null) return; const cnt = L.text.split(q).length - 1; apply(t => t.split(q).join(r)); toast(cnt + ' remplacement(s)'); } }, '🔎 Rechercher / remplacer'),
-      h('button', { class: 'mb', title: 'Copier le texte', onclick: () => { try { navigator.clipboard.writeText(L.text); toast('Texte copié'); } catch (e) { } } }, '📋 Copier'), h('button', { class: 'mb', title: 'Corriger, reformuler, traduire… avec l\'assistant IA', onclick: () => aIA() }, '🤖 IA')),
+      h('button', { class: 'mb', title: 'Copier le texte', onclick: () => { try { navigator.clipboard.writeText(L.text); toast('Texte copié'); } catch (e) { } } }, '📋 Copier'), h('button', { class: 'mb', title: 'Coller ici un texte copié ailleurs (autre application, page web, document…)', onclick: () => aPasteText(L) }, '📥 Coller'), h('button', { class: 'mb', title: 'Corriger, reformuler, traduire… avec l\'assistant IA', onclick: () => aIA() }, '🤖 IA')),
     info);
 }
 function prompt2(q) { return new Promise(res => { const i = h('input', { type: 'text', style: 'width:100%' }); modal('Texte', h('div', null, h('label', null, q), i), [{ label: 'Annuler', cls: 'sec2', value: false }, { label: 'OK', value: true }]).then(ok => res(ok ? i.value : null)); setTimeout(() => i.focus(), 50); }); }
@@ -5049,6 +5079,112 @@ window.tpdfStamp = () => { if (S.mode !== 'atelier' || !A.doc) { setMode('atelie
     });
     b.insertBefore(h('div', { class: 'grp' }, h('h4', null, 'Mélangeur (curseurs)'), tgt, m.el, h('label', { class: 'chk' }, live, ' Appliquer en direct au calque sélectionné'), ), b.children[1] || null);
     live.onchange = () => { A.mixLive = live.checked; };
+  }; }
+
+
+/* ===================== v70 : plusieurs documents, chacun dans sa fenêtre (onglets imbriqués, comme Adobe) ===================== */
+const DOCF = ['sources', 'pages', 'images', 'name', 'cur', 'sel', 'orgSel', 'dirty', 'hist', 'fut', 'textCache', 'search', 'zoom', 'fit'];
+const DOCS = []; let DACT = -1, DSEQ = 0;
+function docSnap() { const o = {}; DOCF.forEach(k => o[k] = S[k]); const v = $('#viewer'); o.scroll = v ? v.scrollTop : 0; return o; }
+function docBlank() { return { sources: [], pages: [], images: {}, name: 'document.pdf', cur: 0, sel: null, orgSel: new Set(), dirty: false, hist: [], fut: [], textCache: {}, search: { q: '', hits: [], i: -1 }, zoom: 1, fit: 'width', scroll: 0 }; }
+function docApply(o) { DOCF.forEach(k => S[k] = o[k]); }
+function docRefresh(scroll) {
+  updUndo(); showDoc();
+  if (typeof renderThumbs === 'function') try { renderThumbs(); } catch (e) { }
+  if (scroll) setTimeout(() => { const v = $('#viewer'); if (v) v.scrollTop = scroll; }, 150);
+  docTabs();
+}
+function docEnsure() { if (DACT < 0 && S.pages.length) { DOCS.push({ id: ++DSEQ, st: null }); DACT = 0; } }
+function docSwitch(i) {
+  if (i === DACT || !DOCS[i]) return;
+  if (S.mode === 'atelier') setMode('read');
+  if (DACT >= 0 && DOCS[DACT]) DOCS[DACT].st = docSnap();
+  DACT = i; const st = DOCS[i].st || docBlank(); docApply(st); docRefresh(st.scroll);
+}
+async function docClose(i) {
+  if (i == null) i = DACT; if (i < 0 || !DOCS[i]) return;
+  const st = i === DACT ? docSnap() : DOCS[i].st;
+  if (st && st.dirty && st.pages.length) { const ok = await modal('Fermer « ' + st.name + ' » ?', h('p', null, 'Ce document a des modifications non enregistrées. Elles seront perdues.'), [{ label: 'Annuler', cls: 'sec2', value: false }, { label: 'Fermer sans enregistrer', cls: 'danger', value: true }]); if (!ok) return; }
+  DOCS.splice(i, 1);
+  if (!DOCS.length) { DACT = -1; docApply(docBlank()); docRefresh(0); return; }
+  if (i === DACT) { DACT = -1; const n = Math.min(i, DOCS.length - 1); DACT = n; const s2 = DOCS[n].st || docBlank(); docApply(s2); docRefresh(s2.scroll); }
+  else { if (i < DACT) DACT--; docTabs(); }
+}
+function docTabs() {
+  let bar = $('#docTabs');
+  if (!bar) { bar = h('div', { id: 'docTabs', role: 'tablist', 'aria-label': 'Documents ouverts' }); $('#app').insertBefore(bar, $('#searchbar')); }
+  bar.innerHTML = '';
+  if (!DOCS.length) { bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  DOCS.forEach((d, i) => {
+    const st = i === DACT ? S : (d.st || docBlank());
+    const t = h('div', { class: 'dtab' + (i === DACT ? ' on' : ''), role: 'tab', title: st.name + (st.pages.length ? ' — ' + st.pages.length + ' page(s)' : ''), onclick: () => docSwitch(i), onauxclick: e => { if (e.button === 1) docClose(i); } },
+      h('span', { class: 'dn' }, (st.dirty ? '● ' : '') + st.name),
+      h('button', { class: 'dx', title: 'Fermer ce document (Ctrl+W)', onclick: e => { e.stopPropagation(); docClose(i); } }, '✕'));
+    bar.append(t);
+  });
+  bar.append(h('button', { class: 'dplus', title: 'Ouvrir un autre document dans une nouvelle fenêtre (Ctrl+O)', onclick: () => $('#fileOpen').click() }, '＋'));
+  const on = bar.querySelector('.dtab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+{ const _of = openFiles;
+  openFiles = async function (files, how) {
+    files = Array.from(files || []); if (!files.length) return;
+    if (how !== 'replace' && S.pages.length) { const r = await _of(files, how); docTabs(); return r; }
+    const pdfs = files.filter(f => isPdfFile(f)), imgs = files.filter(f => isImgFile(f)), groups = pdfs.map(f => [f]);
+    if (imgs.length) groups.push(imgs);
+    if (!groups.length) return _of(files, how);
+    for (const g of groups) {
+      docEnsure();
+      if (S.pages.length) { if (S.mode === 'atelier') setMode('read'); DOCS[DACT].st = docSnap(); DOCS.push({ id: ++DSEQ, st: null }); DACT = DOCS.length - 1; docApply(docBlank()); }
+      await _of(g, 'replace');
+      if (!S.pages.length) { /* échec : on retire la fenêtre vide */ if (DOCS.length > 1) { DOCS.splice(DACT, 1); DACT = DOCS.length - 1; docApply(DOCS[DACT].st || docBlank()); docRefresh(); } }
+      docEnsure();
+    }
+    docTabs();
+  };
+  if (window.TASSO) window.TASSO.openFiles = openFiles;
+}
+{ const _pu = pushHist; pushHist = function () { _pu.apply(this, arguments); clearTimeout(docTabs._t); docTabs._t = setTimeout(docTabs, 300); }; }
+document.addEventListener('keydown', e => {
+  if (!DOCS.length || !(e.ctrlKey || e.metaKey)) return;
+  if (e.key === 'Tab') { e.preventDefault(); docSwitch((DACT + (e.shiftKey ? -1 : 1) + DOCS.length) % DOCS.length); }
+  else if ((e.key === 'w' || e.key === 'W') && S.mode !== 'atelier') { e.preventDefault(); docClose(); }
+});
+window.addEventListener('beforeunload', e => { if (DOCS.some((d, i) => { const st = i === DACT ? S : d.st; return st && st.dirty && st.pages.length; })) { e.preventDefault(); e.returnValue = ''; } });
+window.tpdfDocs = { list: () => DOCS.map((d, i) => ({ i, name: (i === DACT ? S : d.st || {}).name, on: i === DACT })), switch: docSwitch, close: docClose };
+
+/* ---- Atelier : coller un texte copié ailleurs dans une zone de texte ---- */
+async function aPasteText(L) {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) { }
+  if (!t) { toast('Le presse-papiers est vide, ou le navigateur refuse sa lecture : appuyez longuement dans la zone de texte puis « Coller ».', true); return; }
+  aPush();
+  if (L && L.type === 'text') { L.text = (L.text && L.text !== 'Votre texte ici') ? L.text + '\n' + t : t; if (L.autoH) L.h = fitTextHeight(L); }
+  else aPasteNew(t);
+  aRefreshAll(); if (typeof aThumbsSoon === 'function') aThumbsSoon(); toast('Texte collé');
+}
+function aPasteNew(t, at) {
+  const s = A.doc.set, p = curPage();
+  const w = at ? at.w : Math.min(s.w - s.m[1] - s.m[3] - 20, 420);
+  const L = mkLayer('text', { name: 'Texte collé', text: t, font: 'Helvetica', size: 12, color: A.c1 || '#111111', align: 'left', valign: 'top', lh: 1.3, pad: 2, wrap: true, autoH: true, bold: false, italic: false, x: at ? at.x : (s.w - w) / 2, y: at ? at.y : s.m[0] + 20, w, h: 40 });
+  L.h = fitTextHeight(L); p.layers.push(L); A.sel = L.id; aSetTool('move'); A.side = 'props';
+}
+document.addEventListener('paste', e => {
+  if (S.mode !== 'atelier' || !A.doc || /INPUT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+  const files = [...(e.clipboardData && e.clipboardData.files || [])]; if (files.length) return;
+  const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t || !t.trim()) return;
+  e.preventDefault(); e.stopImmediatePropagation(); aPush();
+  const L = selLayer();
+  if (L && L.type === 'text') { L.text = (L.text && L.text !== 'Votre texte ici') ? L.text + '\n' + t : t; if (L.autoH) L.h = fitTextHeight(L); }
+  else aPasteNew(t);
+  aRefreshAll(); if (typeof aThumbsSoon === 'function') aThumbsSoon(); toast('Texte collé dans une zone de texte : réglez police, taille, alignement… dans le panneau Propriétés');
+}, true);
+/* zone dessinée avec l'outil Texte : proposer de coller le texte copié */
+{ const _at = aAddText; aAddText = function (at) {
+    _at.apply(this, arguments);
+    const L = selLayer(); if (!L || L.type !== 'text') return;
+    setTimeout(() => { const box = document.querySelector('#modalRoot .back:last-child .mf'); if (!box || box.querySelector('.pasteBtn')) return;
+      box.prepend(h('button', { class: 'sec2 pasteBtn', onclick: async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { } const area = document.querySelector('#modalRoot .back:last-child textarea'); if (t && area) { area.value = (area.value === 'Votre texte ici' ? '' : area.value) + t; area.dispatchEvent(new Event('input', { bubbles: true })); } else toast('Appuyez longuement dans la zone puis « Coller »', true); } }, '📋 Coller le texte copié')); }, 60);
   }; }
 
 </script>
