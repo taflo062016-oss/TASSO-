@@ -386,7 +386,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <summary>Règles à respecter</summary>
       <ul>
         <li><b>Loterie DV et visa américain (fichier) :</b> photo carrée 600×600 px, JPEG de 240 Ko maximum, en couleur, tête (menton → sommet) entre 50 et 69 % de la hauteur, fond blanc ou blanc cassé. L'application compresse automatiquement sous 240 Ko.</li>
-        <li><b>Schengen / UE :</b> 35×45 mm, tête de 32 à 36 mm, en couleur, fond clair uni.</li>
+        <li><b>Cameroun :</b> photo 4×4 cm sur fond blanc uni, en couleur, le visage occupant 70 à 80 % de la hauteur : passeport, concours administratifs, dossiers Campus France. Formats 3×4 et 4×5 cm pour les autres dossiers. Vérifiez toujours la consigne de l'administration concernée.</li>
+      <li><b>Schengen / UE :</b> 35×45 mm, tête de 32 à 36 mm, en couleur, fond clair uni.</li>
         <li><b>Canada IRCC :</b> hauteur du visage, du menton au sommet du crâne : entre 31 et 36 mm sur la photo papier (35×45 mm ou 50×70 mm).</li>
         <li>Fond blanc ou clair et uni ; couleur ou noir et blanc acceptés.</li>
         <li>Vue de face, visage centré, haut des épaules visible, expression neutre, bouche fermée.</li>
@@ -930,6 +931,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Formats camerounais de photo d'identité (v72)</dt>
+      <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; ajoutés par Claude : 4×4 cm (passeport, concours, dossiers), 4×4 cm en fichier, visa électronique, 3×4 cm et 4×5 cm, avec leurs gabarits et planches d'impression.</dd>
       <dt>Fusion de l'interface (v71)</dt>
       <dd>Demandée par NKENLIFACK Florent TASSO' NDOMBOU ; réalisée par Claude : un seul logiciel. En vue PDF, la barre de menus (Fichier, Édition, Affichage, Document, Fenêtre…) et la barre d'outils deviennent celles du document ; un PDF ouvert depuis l'ordinateur arrive directement dans sa fenêtre ; la barre latérale ne garde que le zoom, les modes et les outils du mode.</dd>
       <dt>Plusieurs documents (v70)</dt>
@@ -2543,6 +2546,11 @@ function say(id,t){$(id).textContent=t}
 
 /* ---------- Photo IRCC ---------- */
 const FM=[
+ {id:'cm44',name:"Cameroun · Passeport, concours, dossiers 4×4 cm",use:"Fond blanc uni, en couleur, visage 70–80 % de la hauteur (Campus France, fonction publique, écoles)",w:40,h:40,crown:4,hmin:28,hmax:32,dpi:600},
+ {id:'cm44dig',name:"Cameroun · 4×4 cm (fichier à téléverser)",use:"Dossiers en ligne (Campus France, concours) : 945×945 px, JPEG ≤ 1 Mo",w:40,h:40,crown:4,hmin:28,hmax:32,px:[945, 945],maxKB:1000},
+ {id:'cmvisa',name:"Cameroun · Visa électronique (fichier)",use:"Demande de visa en ligne : 500×500 px, JPEG",w:40,h:40,crown:4,hmin:28,hmax:32,px:[500, 500],maxKB:1000},
+ {id:'cm34',name:"Format 3×4 cm",use:"Badges, cartes scolaires, cartes de membre, certains dossiers",w:30,h:40,crown:3.5,hmin:24,hmax:28,dpi:600},
+ {id:'cm45',name:"Format 4×5 cm",use:"Autres dossiers administratifs demandant 4×5",w:40,h:50,crown:5,hmin:30,hmax:35,dpi:600},
  {id:'dv',name:'USA · Loterie DV (Green Card)',use:'Fichier carré 600×600 px, JPEG ≤ 240 Ko, tête 50–69 % de la hauteur',w:50.8,h:50.8,crown:7,hmin:25.4,hmax:35,px:[600,600],maxKB:240},
  {id:'usdig',name:'USA · Visa DS-160 (fichier)',use:'600×600 px, JPEG ≤ 240 Ko',w:50.8,h:50.8,crown:7,hmin:25.4,hmax:35,px:[600,600],maxKB:240},
  {id:'us51',name:'USA · Passeport / visa papier 5×5 cm',use:'2×2 pouces (51×51 mm), tête 25–35 mm',w:50.8,h:50.8,crown:7,hmin:25.4,hmax:35,dpi:600},
