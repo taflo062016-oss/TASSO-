@@ -60,8 +60,8 @@
  },
  "shortcuts": [
   {
-   "name": "TASSO' PDF",
-   "short_name": "TASSO' PDF",
+   "name": "Lire un PDF",
+   "short_name": "Lire un PDF",
    "description": "Lire et éditer des PDF",
    "url": "./index.html#pdf",
    "icons": [

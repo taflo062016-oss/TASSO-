@@ -316,6 +316,8 @@ html.embed #app{grid-template-rows:auto auto minmax(0,1fr) auto}
 html.embed #sideBar{grid-row:1/5}
 html.embed #docTabs{grid-row:1;grid-column:2}html.embed.sbright #docTabs{grid-column:1}
 html.embed #searchbar{grid-row:2}html.embed #main{grid-row:3}html.embed #statusbar{grid-row:4}
+/* v71 : fusion de l'interface : les commandes du document sont dans la barre de menus et la barre d'outils du logiciel */
+html.embed #topbar{display:none}
 /* v70 : barre latérale lisible et homogène (un seul fond, titres de sections) */
 html.embed #topbar,html.embed #modes,html.embed #toolbar,html.embed #sbZoom{background:transparent}
 html.embed #topbar::before,html.embed #modes::before,html.embed #toolbar::before{display:block;font:700 10px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);padding:8px 6px 3px}
@@ -2325,7 +2327,7 @@ if (EMBED) { document.documentElement.classList.add('embed');
     g.onpointerup = g.onpointercancel = e => { if (drag !== e.pointerId) return; drag = null; const right = e.clientX > innerWidth / 2; if (right !== !!st.right) { st.right = right; save(); apply(); } };
     sb.querySelector('#sbZoom').onclick = e => { const b = e.target.closest('[data-z]'); if (b) $('#' + b.dataset.z).click(); };
     apply(); } $('#btnHome').title = "Accueil de TASSO' DOC/SCAN manager"; $('#btnHome').onclick = e => { e.preventDefault(); window.parent.hmGo('home'); }; }
-else if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+else if ('serviceWorker' in navigator && location.protocol !== 'file:' && !(location.hostname === '127.0.0.1' && location.port === '8765')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* =====================================================================
    TASSO' PDF — Module « Atelier » : composition par calques
