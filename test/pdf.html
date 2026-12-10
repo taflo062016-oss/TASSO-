@@ -418,6 +418,7 @@ html.embed.sbmini #topbar::before,html.embed.sbmini #modes::before,html.embed.sb
 <div id="dropHint" class="hidden">Déposez vos fichiers ici</div>
 <script src="tasso-ia.js"></script>
 <script src="tasso-couleur.js"></script>
+<script src="tasso-save.js"></script>
 <script src="tasso-cachet.js"></script>
 
 <script>
@@ -1721,6 +1722,7 @@ async function finalBytes(withSecurity) {
   return bytes;
 }
 function download(bytes, name, mime) {
+  if (window.TSAVE && !download._raw) { TSAVE.save(bytes instanceof Blob ? bytes : new Blob([bytes], { type: mime || 'application/pdf' }), name, mime).then(r => { if (r === null) { download._raw = true; try { download(bytes, name, mime); } finally { download._raw = false; } } }); return; }
   const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/pdf' }));
   const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -2675,7 +2677,7 @@ function floodFill(L, x, y) {
 
 /* ---------- historique, sauvegarde automatique ---------- */
 function aSnap() { return JSON.stringify({ doc: A.doc, pi: A.pi, sel: A.sel }); }
-function aPush() { A.hist.push(aSnap()); if (A.hist.length > 40) A.hist.shift(); A.fut = []; A.dirty = true; aUndoBtns(); aAutosaveSoon(); }
+function aPush() { if (A.doc) A.doc.unapplied = true; A.hist.push(aSnap()); if (A.hist.length > 40) A.hist.shift(); A.fut = []; A.dirty = true; aUndoBtns(); aAutosaveSoon(); }
 function aRestore(js) { A.crop = null; const o = JSON.parse(js); A.doc = o.doc; A.pi = clamp(o.pi, 0, A.doc.pages.length - 1); A.sel = o.sel; aRefreshAll(); }
 function aUndo() { if (!A.hist.length) return; A.fut.push(aSnap()); aRestore(A.hist.pop()); aUndoBtns(); aAutosaveSoon(); }
 function aRedo() { if (!A.fut.length) return; A.hist.push(aSnap()); aRestore(A.fut.pop()); aUndoBtns(); aAutosaveSoon(); }
@@ -2847,7 +2849,7 @@ async function aNewDocDialog(firstTime) {
     else if (r.src === 'all') { for (const p of S.pages) { busyText('Page ' + (S.pages.indexOf(p) + 1) + '…'); layersPerPage.push([await aPdfLayerFromDocPage(p)]); } }
     if (r.src !== 'blank' && !layersPerPage.length) return false;
     if (r.src !== 'blank' && r.adapt) { const L = layersPerPage[0][0]; set.w = L.nw; set.h = L.nh; set.m = set.m.map(v => Math.min(v, Math.min(set.w, set.h) / 4)); }
-    A.doc = { set, pages: [] };
+    A.doc = { set, pages: [] }; if (r.src === 'cur' || r.src === 'all') A.doc.origin = { kind: r.src, at: S.cur };
     if (r.src === 'blank') for (let i = 0; i < r.np; i++) A.doc.pages.push({ id: 'P' + uid(), layers: [] });
     else layersPerPage.forEach(ls => { const pg = { id: 'P' + uid(), layers: [] }; ls.forEach(L => { placeLayer(L, r.adapt ? 'fill' : r.place); L.name = L.name || 'Fichier importé'; pg.layers.push(L); }); A.doc.pages.push(pg); });
     A.pi = 0; A.sel = null; A.hist = []; A.fut = []; A.dirty = true;
@@ -2984,7 +2986,7 @@ function aBuildPagesBar() {
 /* ---------- interface de l'Atelier ---------- */
 const A_TOOLS = [
   ['move', '✥', 'Déplacer / transformer (V)', 'v'], ['select', '⬚', 'Sélection de zone : rectangle, ellipse, lasso, baguette magique (M)', 'm'], ['crop', '⛶', 'Rogner (C)', 'c'],
-  ['hand', '✋', 'Main : faire glisser la vue (H, ou Espace)', 'h'], ['zoom', '🔍', 'Zoom (Z) — Alt+clic pour dézoomer', 'z'],
+  ['hand', '✋', 'Main : faire glisser la vue (H, ou Espace) ; Maj + molette : défiler à l\'horizontale, Alt + molette : à la verticale', 'h'], ['zoom', '🔍', 'Zoom (Z) — Alt+clic pour dézoomer ; la molette zoome partout', 'z'],
   ['text', '🅣', 'Zone de texte (T)', 't'], ['rect', '▭', 'Rectangle (U)', 'u'], ['ellipse', '◯', 'Ellipse', null], ['line', '╱', 'Ligne', null], ['arrow', '➝', 'Flèche (A)', 'a'], ['poly', '⬡', 'Polygone', null], ['star', '☆', 'Étoile', null],
   ['brush', '🖌️', 'Pinceau (B)', 'b'], ['eraser', '🧽', 'Gomme (E)', 'e'], ['clone', '🔂', 'Tampon de duplication (S) — Alt+clic pour la source', 's'], ['fill', '🪣', 'Pot de peinture (G)', 'g'], ['pick', '💧', 'Pipette (I)', 'i']
 ];
@@ -2999,7 +3001,8 @@ function aBuildUI() {
     ab('➕', 'Importer', 'Importer une ou plusieurs images / PDF comme calques', () => { if (!A.doc) return toast('Créez d\'abord un document'); pickFiles('application/pdf,.pdf,image/*', true, f => aImportFiles(f)); }),
     ab('📂', 'Projet', 'Ouvrir un projet Atelier (.tpa)', aOpenProject),
     ab('💾', 'Projet', 'Enregistrer le projet (modifiable plus tard)', aSaveProject),
-    ab('⬇️', 'Exporter', 'Exporter en PDF, PNG ou JPG, ou envoyer vers le document PDF', aExportDialog),
+    ab('📄', 'PDF', 'Exporter directement en PDF (toutes les pages)', aQuickPdf),
+    ab('⬇️', 'Exporter sous…', 'Exporter sous : PDF, PNG, JPG, WebP, TIFF, BMP, SVG ou projet (Ctrl+E)', aExportDialog),
     h('span', { class: 'asep' }),
     ab('↶', '', 'Annuler (Ctrl+Z)', aUndo, 'aUndo'), ab('↷', '', 'Rétablir (Ctrl+Y)', aRedo, 'aRedo'),
     h('span', { class: 'asep' }),
@@ -3010,6 +3013,7 @@ function aBuildUI() {
     ab('#', '', 'Grille', () => { A.grid = !A.grid; aEl('aGrid').classList.toggle('on', A.grid); aRender(); }, 'aGrid'),
     ab('🧲', '', 'Magnétisme (alignement automatique)', () => { A.snap = !A.snap; aEl('aSnap').classList.toggle('on', A.snap); }, 'aSnap'),
     ab('⚙️', 'Format', 'Format du document', aDocFormatDialog),
+    ab('✔', 'Appliquer au PDF', 'Reporter les modifications de l\'Atelier dans le document PDF ouvert (impression, enregistrement)', () => aApplyToDoc(true)),
     h('span', { style: 'flex:1' }));
   const optsBar = h('div', { class: 'abar optsbar', id: 'aOpts' });
   const tools = h('div', { class: 'tools' }, A_TOOLS.map(t => h('button', { class: 'tool', 'data-t': t[0], title: t[2], onclick: () => aSetTool(t[0]) }, t[1])),
@@ -3029,7 +3033,7 @@ function aBuildUI() {
   ov.addEventListener('pointerdown', aDown); ov.addEventListener('pointermove', aMove); ov.addEventListener('pointerup', aUp); ov.addEventListener('pointercancel', aUp);
   ov.addEventListener('pointerleave', () => { A.brushCursor = null; aRender(); });
   ov.addEventListener('dblclick', aDbl);
-  ov.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) { const r = ov.getBoundingClientRect(); aZoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); } else { A.ox -= e.shiftKey ? e.deltaY : e.deltaX; A.oy -= e.shiftKey ? 0 : e.deltaY; aRender(); } }, { passive: false });
+  ov.addEventListener('wheel', e => { e.preventDefault(); /* v73 : la molette zoome (autour du curseur) ; Maj + molette fait défiler à l'horizontale, Alt + molette à la verticale */ if (e.shiftKey || e.altKey) { A.ox -= e.shiftKey ? (e.deltaY || e.deltaX) : 0; A.oy -= e.altKey ? e.deltaY : 0; aRender(); } else { const r = ov.getBoundingClientRect(), d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; aZoomAt(Math.pow(1.0015, -Math.max(-300, Math.min(300, d))), e.clientX - r.left, e.clientY - r.top); } }, { passive: false });
   new ResizeObserver(() => { if (S.mode === 'atelier') aRender(); }).observe(stage);
   aSetTool('move'); aColors(); aUndoBtns();
 }
@@ -3360,6 +3364,7 @@ function aHit(dx, dy, includeLocked) {
 }
 function aDown(e) {
   if (!A.doc) return;
+  if (e.pointerType === 'mouse' && e.button === 2) return;
   const ov = $('#aOv'); try { ov.setPointerCapture(e.pointerId); } catch (er) { }
   const ev = aEvt(e); aPtrs.set(e.pointerId, [ev.sx, ev.sy]);
   if (aPtrs.size === 2) { // pincer pour zoomer
@@ -3588,20 +3593,23 @@ async function aRenderPageRaster(pg, dpi, transparent) {
 async function aExportDialog() {
   if (!A.doc) return toast('Aucun document dans l\'Atelier');
   const s = A.doc.set;
-  const fmt = h('select', null, h('option', { value: 'pdf' }, 'PDF (vectoriel quand possible)'), h('option', { value: 'png' }, 'PNG (image, transparence possible)'), h('option', { value: 'jpg' }, 'JPG (photo, plus léger)'));
+  const fmt = h('select', null, h('option', { value: 'pdf' }, 'PDF — document (vectoriel quand possible)'), h('option', { value: 'png' }, 'PNG — image, transparence possible'), h('option', { value: 'jpg' }, 'JPG — photo, plus léger'), h('option', { value: 'webp' }, 'WebP — image web très légère'), h('option', { value: 'tif' }, 'TIFF — image pour l\'imprimerie'), h('option', { value: 'bmp' }, 'BMP — image Windows (Paint)'), h('option', { value: 'svg' }, 'SVG — page web, s\'agrandit dans un navigateur'), h('option', { value: 'tpa' }, 'Projet Atelier (.tpa) — pour continuer à modifier'));
+  if (aExportFmt) { fmt.value = aExportFmt; aExportFmt = null; }
+  const fname = h('input', { type: 'text', value: baseName(S.name || 'atelier') + (A.doc.origin ? '_modifie' : ''), style: 'width:100%' });
   const pages = h('select', null, h('option', { value: 'all' }, 'Toutes les pages (' + A.doc.pages.length + ')'), h('option', { value: 'cur' }, 'Page ' + (A.pi + 1) + ' seulement'));
   const dpi = h('select', null, [72, 150, 200, 300, 600].map(v => h('option', { value: v }, v + ' ppp'))); dpi.value = Math.min(600, s.dpi);
   const bleed = h('input', { type: 'checkbox' }); bleed.checked = s.bleed > 0; const tr = h('input', { type: 'checkbox' }); tr.checked = s.transparent;
   const q = h('select', null, [[0.95, 'Maximale'], [0.88, 'Haute'], [0.78, 'Moyenne'], [0.65, 'Légère']].map(([v, l]) => h('option', { value: v }, l))); q.value = 0.88;
   const rowB = h('label', { class: 'chk' }, bleed, 'Inclure le fond perdu (' + rnd(fromPt(s.bleed, 'mm'), 1) + ' mm)'), rowT = h('label', { class: 'chk' }, tr, 'Fond transparent'), rowQ = h('div', { class: 'row' }, h('label', null, 'Qualité JPG'), q);
-  const upd = () => { rowB.style.display = fmt.value === 'pdf' && s.bleed > 0 ? '' : 'none'; rowT.style.display = fmt.value === 'png' ? '' : 'none'; rowQ.style.display = fmt.value === 'jpg' ? '' : 'none'; }; fmt.onchange = upd; upd();
-  const body = h('div', null, h('div', { class: 'row' }, h('label', null, 'Format'), fmt), h('div', { class: 'row' }, h('label', null, 'Pages'), pages),
+  const upd = () => { rowB.style.display = fmt.value === 'pdf' && s.bleed > 0 ? '' : 'none'; rowT.style.display = ['png', 'webp', 'tif', 'svg'].includes(fmt.value) ? '' : 'none'; rowQ.style.display = ['jpg', 'webp'].includes(fmt.value) ? '' : 'none'; }; fmt.onchange = upd; upd();
+  const body = h('div', null, h('div', { class: 'row' }, h('label', null, 'Nom du fichier'), fname), h('div', { class: 'row' }, h('label', null, 'Format'), fmt), h('div', { class: 'row' }, h('label', null, 'Pages'), pages),
     h('div', { class: 'row' }, h('label', null, 'Résolution des images'), dpi), rowB, rowT, rowQ,
     h('p', { class: 'kbd' }, 'PDF : les pages PDF importées, les formes et le texte en police standard restent vectoriels (nets à toute taille). Le reste est intégré en image à la résolution choisie.'));
   const r = await modal('Exporter', body, [{ label: 'Annuler', cls: 'sec2', value: null },
   { label: '📑 Vers le document PDF', cls: 'sec2', value: () => ({ dest: 'doc' }) }, { label: '📤 Partager', cls: 'sec2', value: () => ({ dest: 'share' }) }, { label: '⬇️ Télécharger', value: () => ({ dest: 'dl' }) }], { noFocus: true });
   if (!r) return;
-  const list = pages.value === 'cur' ? [curPage()] : A.doc.pages, name = 'atelier_' + new Date().toISOString().slice(0, 10);
+  const list = pages.value === 'cur' ? [curPage()] : A.doc.pages, name = (fname.value.trim() || 'atelier_' + new Date().toISOString().slice(0, 10)).replace(/[\\/:*?"<>|]+/g, '_');
+  if (fmt.value === 'tpa' && r.dest !== 'doc') { const o = await aSerialize(true); const data = new TextEncoder().encode(JSON.stringify(o)); return aDeliver([{ name: name + '.tpa', data, mime: 'application/json' }], r.dest); }
   await withBusy('Exportation…', async () => {
     if (r.dest === 'doc' || fmt.value === 'pdf') {
       const bytes = await aExportPdf(list, { bleed: r.dest !== 'doc' && bleed.checked });
@@ -3614,6 +3622,7 @@ async function aExportDialog() {
       return aDeliver([{ name: name + '.pdf', data: bytes, mime: 'application/pdf' }], r.dest);
     }
     const files = [], mime = fmt.value === 'png' ? 'image/png' : 'image/jpeg';
+    if (!['png', 'jpg'].includes(fmt.value)) { for (let i = 0; i < list.length; i++) { busyText('Image ' + (i + 1) + ' / ' + list.length + '…'); const keepT = tr.checked && fmt.value !== 'bmp'; let c = await aRenderPageRaster(list[i], +dpi.value, keepT); if (!keepT && s.transparent) { const x = newCanvas(c.width, c.height), cx = x.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, x.width, x.height); cx.drawImage(c, 0, 0); c = x; } const e = await aEncodeImage(c, fmt.value, +q.value, +dpi.value); files.push({ name: name + (list.length > 1 ? '_p' + (A.doc.pages.indexOf(list[i]) + 1) : '') + '.' + e.ext, data: e.data, mime: e.mime }); c.width = 0; } return aDeliver(files, r.dest); }
     for (let i = 0; i < list.length; i++) {
       busyText('Image ' + (i + 1) + ' / ' + list.length + '…');
       const c = await aRenderPageRaster(list[i], +dpi.value, fmt.value === 'png' && tr.checked);
@@ -5189,6 +5198,195 @@ document.addEventListener('paste', e => {
       box.prepend(h('button', { class: 'sec2 pasteBtn', onclick: async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { } const area = document.querySelector('#modalRoot .back:last-child textarea'); if (t && area) { area.value = (area.value === 'Votre texte ici' ? '' : area.value) + t; area.dispatchEvent(new Event('input', { bubbles: true })); } else toast('Appuyez longuement dans la zone puis « Coller »', true); } }, '📋 Coller le texte copié')); }, 60);
   }; }
 
+
+
+/* ===================== v72 : Atelier propre à chaque onglet, report des modifications dans le PDF, menu clic droit ===================== */
+const AT_KEYS = ['doc', 'pi', 'sel', 'hist', 'fut', 'dirty', 'assets', 'z', 'ox', 'oy'];
+{ const _snap = docSnap, _blank = docBlank, _apply = docApply;
+  docSnap = function () { const o = _snap(); o.at = {}; AT_KEYS.forEach(k => o.at[k] = A[k]); return o; };
+  docBlank = function () { const o = _blank(); o.at = null; return o; };
+  docApply = function (o) { _apply(o); const a = o.at || { doc: null, pi: 0, sel: null, hist: [], fut: [], dirty: false, assets: {}, z: 1, ox: 0, oy: 0 }; AT_KEYS.forEach(k => A[k] = a[k]); aEntered = false; try { procCache.clear(); } catch (e) { } };
+}
+/* le document est modifié s'il reste des changements de l'Atelier non reportés */
+{ const _close = docClose;
+  docClose = async function (i) {
+    if (i == null) i = DACT; if (i < 0 || !DOCS[i]) return;
+    const st = i === DACT ? docSnap() : DOCS[i].st;
+    if (st && !st.dirty && st.at && st.at.doc && st.at.doc.unapplied) {
+      const ok = await modal('Fermer « ' + st.name + ' » ?', h('p', null, 'Des modifications faites dans l\'Atelier n\'ont pas été enregistrées. Elles seront perdues.'), [{ label: 'Annuler', cls: 'sec2', value: false }, { label: 'Fermer sans enregistrer', cls: 'danger', value: true }]);
+      if (!ok) return; if (i === DACT) A.doc.unapplied = false; else st.at.doc.unapplied = false; st.dirty = false;
+      if (i === DACT) S.dirty = false;
+    }
+    return _close(i);
+  };
+  window.tpdfDocs.close = docClose;
+}
+/* créer le travail de l'Atelier à partir du PDF ouvert dans cet onglet */
+async function aFromReader(which) {
+  return withBusy('Préparation de l\'Atelier…', async () => {
+    A.assets = {}; procCache.clear();
+    const list = which === 'cur' ? [S.pages[S.cur]] : S.pages.slice(), lp = [];
+    for (let i = 0; i < list.length; i++) { busyText('Page ' + (i + 1) + ' / ' + list.length + '…'); lp.push(await aPdfLayerFromDocPage(list[i])); }
+    const st = LS.get('at.lastset', { dpi: 300 });
+    A.doc = { set: { w: lp[0].nw, h: lp[0].nh, unit: 'mm', dpi: st.dpi || 300, bleed: 0, m: [0, 0, 0, 0], bg: '#ffffff', transparent: false }, pages: [], origin: { kind: which, at: S.cur } };
+    lp.forEach(L => { placeLayer(L, 'fill'); A.doc.pages.push({ id: 'P' + uid(), layers: [L] }); });
+    A.pi = which === 'cur' ? 0 : clamp(S.cur, 0, A.doc.pages.length - 1); A.sel = null; A.hist = []; A.fut = []; A.dirty = false;
+    aRefreshAll(); aFit(); aEntered = true;
+    toast('Chaque page du PDF est le calque de fond. Vos modifications seront reportées dans le document en quittant l\'Atelier.', false, 5000);
+    return true;
+  });
+}
+{ const _enter = aEnter;
+  aEnter = async function () {
+    if (A.doc || !S.pages.length) return _enter();
+    aBuildUI();
+    const r = await modal('Atelier — « ' + S.name + ' »', h('p', null, 'Que voulez-vous modifier dans l\'Atelier ?'),
+      [{ label: 'Document vierge…', cls: 'sec2', value: 'new' }, { label: 'Page affichée', cls: 'sec2', value: 'cur' }, { label: 'Tout le document', value: 'all' }]);
+    if (r === 'all' || r === 'cur') return aFromReader(r);
+    if (r === 'new') return aNewDocDialog(true);
+    setMode('read');
+  };
+}
+/* reporter le travail de l'Atelier dans le PDF de l'onglet */
+async function aApplyToDoc(explicit) {
+  if (!A.doc) return false;
+  const o = A.doc.origin;
+  if (!o || !S.pages.length) { if (explicit) toast('Ce travail ne vient pas du PDF ouvert : utilisez Exporter > « Vers le document PDF »', true); return false; }
+  if (!A.doc.unapplied) { if (explicit) toast('Le document est déjà à jour'); return true; }
+  return withBusy('Report des modifications dans le PDF…', async () => {
+    const bytes = await aExportPdf(A.doc.pages, {}), src = await addSource(bytes, S.name);
+    pushHist();
+    if (o.kind === 'cur') { const at = clamp(o.at, 0, S.pages.length - 1); S.pages.splice(at, 1, ...src.pages); S.cur = at; }
+    else { S.pages = src.pages; S.cur = clamp(A.pi, 0, S.pages.length - 1); }
+    S.dirty = true; A.doc.unapplied = false; S.textCache = {};
+    updUndo(); if (S.mode !== 'atelier') { try { afterPagesChange(); } catch (e) { showDoc(); } }
+    docTabs(); toast('Modifications reportées dans « ' + S.name + ' » (Ctrl+Z pour annuler)');
+    return true;
+  });
+}
+{ const _sm = setMode;
+  setMode = function (m) {
+    if (S.mode === 'atelier' && m !== 'atelier' && A.doc && A.doc.origin && A.doc.unapplied && S.pages.length) {
+      _sm(m); aApplyToDoc(false).then(() => { try { afterPagesChange(); } catch (e) { } }); return;
+    }
+    return _sm(m);
+  };
+}
+if (window.TASSO) window.TASSO.setMode = setMode;
+/* avant de changer d'onglet ou d'ouvrir un autre fichier : reporter d'abord, pour ne jamais écrire dans le mauvais document */
+const aPending = () => S.mode === 'atelier' && A.doc && A.doc.origin && A.doc.unapplied && S.pages.length;
+{ const _ds = docSwitch; docSwitch = async function (i) { if (i !== DACT && aPending()) await aApplyToDoc(false); return _ds(i); }; window.tpdfDocs.switch = docSwitch; }
+{ const _of = openFiles; openFiles = async function (files, how) { if (aPending()) await aApplyToDoc(false); return _of(files, how); }; try { TASSO.openFiles = openFiles; } catch (e) { } }
+/* impression : la version modifiée, jamais la page de départ */
+{ const _pp = printPreview;
+  printPreview = async function (given) {
+    if (!given && S.mode === 'atelier' && A.doc) {
+      if (A.doc.origin && S.pages.length) { await aApplyToDoc(false); return _pp(); }
+      let b; try { b = await withBusy('Préparation de l\'aperçu…', () => aExportPdf(A.doc.pages, {})); } catch (e) { return; }
+      return _pp(b);
+    }
+    return _pp(given);
+  };
+  printDoc = printPreview; window.tpdfPrint = () => printPreview();
+}
+/* clic droit dans l'Atelier : menu du logiciel au lieu de celui du navigateur */
+function aCtxMenu(e) {
+  e.preventDefault(); if (!A.doc) return;
+  document.querySelectorAll('.actx').forEach(x => x.remove());
+  const L = selLayer(), pg = curPage();
+  const go = f => () => { m.remove(); f(); };
+  const savePng = async () => { const c = await aRenderPageRaster(pg, Math.min(300, A.doc.set.dpi || 300), false); const b = await canvasToBytes(c, 'image/png'); download(b, baseName(S.name || 'atelier') + '_p' + (A.pi + 1) + '.png', 'image/png'); c.width = 0; };
+  const copyPng = async () => { try { const c = await aRenderPageRaster(pg, 150, false); const bl = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]); toast('Image de la page copiée'); } catch (er) { toast('Copie impossible ici : utilisez « Enregistrer la page en image »', true); } };
+  const items = [
+    L ? ['⧉ Dupliquer le calque', aDuplicate] : null, L ? ['🗑 Supprimer le calque', aDelete] : null,
+    L ? [L.locked ? '🔓 Déverrouiller le calque' : '🔒 Verrouiller le calque', () => { aPush(); L.locked = !L.locked; aRefreshAll(); }] : null,
+    ['📄 Exporter en PDF', aQuickPdf], ['⬇️ Exporter sous…', aExportDialog],
+    ['🖼 Enregistrer la page en image (PNG)', () => withBusy('Image…', savePng)], ['📋 Copier la page en image', copyPng],
+    A.doc.origin ? ['✔ Appliquer au PDF', () => aApplyToDoc(true)] : null, ['🖨 Imprimer', () => printPreview()]].filter(Boolean);
+  const m = h('div', { class: 'actx', style: `position:fixed;left:${Math.min(e.clientX, innerWidth - 260)}px;top:${Math.min(e.clientY, innerHeight - items.length * 34 - 10)}px;z-index:9999;background:var(--panel,#1f2937);color:var(--fg,#fff);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);min-width:240px` },
+    items.map(([l, f]) => h('button', { style: 'display:block;width:100%;text-align:left;padding:7px 10px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:5px', onmouseenter: ev => ev.currentTarget.style.background = 'rgba(255,255,255,.12)', onmouseleave: ev => ev.currentTarget.style.background = 'none', onclick: go(f) }, l)));
+  document.body.append(m);
+  setTimeout(() => { const off = ev => { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+  const esc = ev => { if (ev.key === 'Escape') { m.remove(); document.removeEventListener('keydown', esc, true); } }; document.addEventListener('keydown', esc, true); window.addEventListener('blur', () => m.remove(), { once: true });
+}
+{ const _b = aBuildUI;
+  aBuildUI = function () { const first = !$('#atelier').dataset.built; _b.apply(this, arguments); if (!first) return; $('#aOv').addEventListener('contextmenu', aCtxMenu); };
+  if ($('#atelier').dataset.built) $('#aOv').addEventListener('contextmenu', aCtxMenu);
+}
+
+/* v73 : barres de défilement de l'Atelier, visibles quand la page dépasse de l'écran */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `.asb{position:absolute;z-index:6;background:rgba(0,0,0,.28);border-radius:7px;display:none}
+  .asb.v{top:2px;right:2px;bottom:16px;width:12px}.asb.h{left:2px;right:16px;bottom:2px;height:12px}
+  .asb i{position:absolute;background:rgba(220,228,240,.75);border-radius:6px;cursor:grab;touch-action:none}
+  .asb i:hover,.asb i.drag{background:#f2c230}.asb.v i{left:2px;right:2px}.asb.h i{top:2px;bottom:2px}`;
+  document.head.append(st);
+  const PAD = 30;
+  function ext(view, o, len) { const a = Math.min(0, o - PAD), b = Math.max(view, o + len + PAD); return [a, b]; }
+  function upd() {
+    const stg = $('#aStage'); if (!stg) return;
+    let v = stg.querySelector('.asb.v'), hz = stg.querySelector('.asb.h');
+    if (!v) { v = mk('v'); hz = mk('h'); stg.append(v, hz); }
+    if (!A.doc || S.mode !== 'atelier') { v.style.display = hz.style.display = 'none'; return; }
+    const [sw, sh] = aStageSize(), sd = A.doc.set, W = (sd.w + 2 * sd.bleed) * A.z, H = (sd.h + 2 * sd.bleed) * A.z, x0 = A.ox - sd.bleed * A.z, y0 = A.oy - sd.bleed * A.z;
+    place(v, sh, y0, H, 'top', 'height'); place(hz, sw, x0, W, 'left', 'width');
+  }
+  function place(bar, view, o, len, pos, size) {
+    const out = o < 0 || o + len > view;
+    bar.style.display = out ? 'block' : 'none'; if (!out) return;
+    const [a, b] = ext(view, o, len), tr = (size === 'height' ? bar.clientHeight : bar.clientWidth) || view - 20, k = tr / (b - a);
+    const th = bar.firstChild; th.style[size] = Math.max(24, view * k) + 'px'; th.style[pos] = Math.min(tr - Math.max(24, view * k), (0 - a) * k) + 'px';
+    bar._k = (b - a) / tr;
+  }
+  function mk(kind) {
+    const bar = document.createElement('div'); bar.className = 'asb ' + kind; const th = document.createElement('i'); bar.append(th);
+    const vert = kind === 'v';
+    th.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); th.setPointerCapture(e.pointerId); th.classList.add('drag');
+      let last = vert ? e.clientY : e.clientX;
+      const mv = ev => { const c = vert ? ev.clientY : ev.clientX, d = (c - last) * (bar._k || 1); last = c; if (vert) A.oy -= d; else A.ox -= d; aRender(); };
+      const up = () => { th.classList.remove('drag'); th.removeEventListener('pointermove', mv); th.removeEventListener('pointerup', up); th.removeEventListener('pointercancel', up); };
+      th.addEventListener('pointermove', mv); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up);
+    });
+    bar.addEventListener('pointerdown', e => { if (e.target !== bar) return; e.stopPropagation(); const r = th.getBoundingClientRect(), [sw, sh] = aStageSize(), before = vert ? e.clientY < r.top : e.clientX < r.left, step = (vert ? sh : sw) * 0.85;
+      if (vert) A.oy += before ? step : -step; else A.ox += before ? step : -step; aRender(); });
+    bar.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); if (vert) A.oy -= e.deltaY; else A.ox -= e.deltaY || e.deltaX; aRender(); }, { passive: false });
+    return bar;
+  }
+  const _d = aDraw; aDraw = function () { _d.apply(this, arguments); try { upd(); } catch (e) { } };
+})();
+
+/* v73 : « Exporter sous » : formats supplémentaires et export PDF direct */
+let aExportFmt = null;
+async function aQuickPdf() {
+  if (!A.doc) return toast('Aucun document dans l\'Atelier');
+  await withBusy('Création du PDF…', async () => { const bytes = await aExportPdf(A.doc.pages, {}); download(bytes, baseName(S.name || 'atelier') + (A.doc.origin ? '_modifie' : '') + '.pdf', 'application/pdf'); toast('PDF exporté (' + A.doc.pages.length + ' page(s))'); });
+}
+async function aEncodeImage(c, fmt, q, dpi) {
+  if (fmt === 'webp') return { ext: 'webp', mime: 'image/webp', data: await canvasToBytes(c, 'image/webp', q || 0.85) };
+  if (fmt === 'svg') {
+    const png = await canvasToBytes(c, 'image/png'), url = 'data:image/png;base64,' + bytesToB64(png), w = c.width * 72 / dpi, hh = c.height * 72 / dpi;
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w.toFixed(2)}pt" height="${hh.toFixed(2)}pt" viewBox="0 0 ${c.width} ${c.height}"><image width="${c.width}" height="${c.height}" xlink:href="${url}"/></svg>`;
+    return { ext: 'svg', mime: 'image/svg+xml', data: new TextEncoder().encode(svg) };
+  }
+  const W = c.width, H = c.height, px = c.getContext('2d').getImageData(0, 0, W, H).data;
+  if (fmt === 'bmp') {
+    const row = (W * 3 + 3) & ~3, size = 54 + row * H, b = new Uint8Array(size), v = new DataView(b.buffer), ppm = Math.round(dpi / 0.0254);
+    b[0] = 66; b[1] = 77; v.setUint32(2, size, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true); v.setInt32(18, W, true); v.setInt32(22, H, true); v.setUint16(26, 1, true); v.setUint16(28, 24, true); v.setUint32(34, row * H, true); v.setInt32(38, ppm, true); v.setInt32(42, ppm, true);
+    for (let y = 0; y < H; y++) { let o = 54 + (H - 1 - y) * row, i = y * W * 4; for (let x = 0; x < W; x++, i += 4) { const a = px[i + 3] / 255; b[o++] = px[i + 2] * a + 255 * (1 - a); b[o++] = px[i + 1] * a + 255 * (1 - a); b[o++] = px[i] * a + 255 * (1 - a); } }
+    return { ext: 'bmp', mime: 'image/bmp', data: b };
+  }
+  /* TIFF non compressé, RVBA, avec la résolution */
+  const n = 12, ifd = 8, dataOff = ifd + 2 + n * 12 + 4, bpsOff = dataOff, resOff = bpsOff + 8, img = resOff + 16, len = W * H * 4, b = new Uint8Array(img + len), v = new DataView(b.buffer);
+  b[0] = 73; b[1] = 73; v.setUint16(2, 42, true); v.setUint32(4, ifd, true); v.setUint16(ifd, n, true);
+  const tags = [[256, 4, 1, W], [257, 4, 1, H], [258, 3, 4, bpsOff], [259, 3, 1, 1], [262, 3, 1, 2], [273, 4, 1, img], [277, 3, 1, 4], [278, 4, 1, H], [279, 4, 1, len], [282, 5, 1, resOff], [283, 5, 1, resOff + 8], [338, 3, 1, 2]];
+  tags.forEach(([t, ty, cnt, val], k) => { const o = ifd + 2 + k * 12; v.setUint16(o, t, true); v.setUint16(o + 2, ty, true); v.setUint32(o + 4, cnt, true); if (ty === 3 && cnt === 1) v.setUint16(o + 8, val, true); else v.setUint32(o + 8, val, true); });
+  for (let k = 0; k < 4; k++) v.setUint16(bpsOff + k * 2, 8, true);
+  v.setUint32(resOff, dpi, true); v.setUint32(resOff + 4, 1, true); v.setUint32(resOff + 8, dpi, true); v.setUint32(resOff + 12, 1, true);
+  b.set(px, img);
+  return { ext: 'tif', mime: 'image/tiff', data: b };
+}
 </script>
 </body>
 </html>
