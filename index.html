@@ -3415,7 +3415,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v73)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v74)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>

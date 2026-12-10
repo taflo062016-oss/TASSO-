@@ -320,6 +320,7 @@ html.embed #searchbar{grid-row:2}html.embed #main{grid-row:3}html.embed #statusb
 html.embed #topbar{display:none}
 /* v70 : barre latérale lisible et homogène (un seul fond, titres de sections) */
 html.embed #topbar,html.embed #modes,html.embed #toolbar,html.embed #sbZoom{background:transparent}
+html.embed #sbZoom{display:none!important} /* v74 : zoom seulement dans la barre du bas */
 html.embed #topbar::before,html.embed #modes::before,html.embed #toolbar::before{display:block;font:700 10px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);padding:8px 6px 3px}
 html.embed #topbar::before{content:"Document"}html.embed #modes::before{content:"Modes"}html.embed #toolbar::before{content:"Outils du mode"}
 html.embed #modes{border-top:1px solid rgba(255,255,255,.16)}
