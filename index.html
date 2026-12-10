@@ -749,6 +749,7 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <button class="chip" data-a="ul">U̲ Souligner</button>
       <button class="chip" data-a="st">S̶ Barrer</button>
       <button class="chip" data-a="ink">✏ Dessin libre</button>
+      <button class="chip" id="anFreeSig" type="button" title="Ouvre l'espace de signature (épaisseur, couleur, effacer, recommencer) ; la signature est apposée sans être enregistrée dans la banque">✍ Signature à main levée</button>
       <button class="chip" data-a="rect">▭ Encadrer</button>
       <button class="chip" data-a="arrow">➜ Flèche</button>
       <button class="chip" data-a="white">⬜ Masquer (blanc)</button>
@@ -759,7 +760,7 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
   <div class="tools rttools anpanel">
     <span class="note" id="anHint"></span>
     <div class="anp" data-p="sig">
-      <div class="row" style="gap:6px"><button class="btn pri" id="anSigDraw">✍ Signer maintenant à l'écran</button><button class="btn" id="anSigImg">📥 Importer une image de signature</button><button class="btn" id="anSigPick">🔒 Choisir dans la banque</button></div>
+      <div class="row" style="gap:6px"><button class="btn pri" id="anSigDraw">✍ Signer à l'écran (sans l'enregistrer)</button><button class="btn" id="anSigImg">📥 Image de signature (sans l'enregistrer)</button><button class="btn" id="anSigPick">🔒 Choisir dans la banque</button></div>
       <span class="note" id="anSigCur" style="margin:0"></span>
       <label class="mtck"><input type="checkbox" id="anSigName" checked> Ajouter le nom du signataire sous la signature (modifiable)</label>
       <label class="mtck"><input type="checkbox" id="anSigDate"> Ajouter la date du jour</label>
@@ -931,6 +932,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Signature à main levée (v75)</dt>
+      <dd>Demandée par NKENLIFACK Florent TASSO' NDOMBOU ; réalisée par Claude : dans Signer un PDF, une signature peut être tracée dans l'espace de signature (épaisseur, couleur, recommencer), puis apposée sans être enregistrée dans la banque. La case « Enregistrer dans la banque » reste disponible.</dd>
       <dt>Lieu d'enregistrement (v73)</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : menu Outils › Emplacement des fichiers : demander à chaque fois (« Enregistrer sous »), toujours dans un dossier choisi, ou Téléchargements. Sur téléphone Android, le navigateur impose Téléchargements : le bouton Partager envoie ensuite le fichier ailleurs.</dd>
       <dt>Atelier par document (v73)</dt>
@@ -1094,6 +1097,7 @@ Object.assign(I18N_EX,{"CNI recto verso sur A4": "ID card front & back on A4", "
 Object.assign(I18N_EX,{"Doc sur A4": "Doc on A4", "📘 Doc sur A4…": "📘 Doc on A4…", "Document": "Document", "1. Le document": "1. The document", "1. Les deux faces": "1. Both sides", "📘 Document centré sur A4": "📘 Document centred on A4", "🪪 CNI recto verso sur A4": "🪪 ID card front & back on A4", "Importez le document": "Import the document"});
 Object.assign(I18N_EX,{"PDF enregistré (mode simplifié)": "PDF saved (simplified mode)", "PDF ignoré(s)": "PDF(s) skipped", "Envoyez une capture de ce message pour que le problème soit corrigé.": "Send a screenshot of this message so the problem can be fixed.", "Plusieurs documents (v70)": "Several documents (v70)"});
 Object.assign(I18N_EX,{"Lire et modifier un PDF": "Read and edit a PDF", "📕 Lire et modifier un PDF": "📕 Read and edit a PDF", "Lire un PDF": "Read a PDF", "Fenêtre": "Window", "Document": "Document", "Le lecteur PDF n'a pas pu s'ouvrir.": "The PDF reader could not open.", "📂 Ouvrir un PDF…": "📂 Open a PDF…", "✕ Fermer ce document": "✕ Close this document", "💾 Enregistrer": "💾 Save", "📤 Partager": "📤 Share", "🖨 Imprimer avec aperçu": "🖨 Print with preview", "🏠 Accueil (tous les outils)": "🏠 Home (all tools)", "↶ Annuler": "↶ Undo", "↷ Rétablir": "↷ Redo", "🔍 Rechercher dans le document": "🔍 Search in document", "🖌 Retoucher la page": "🖌 Retouch the page", "📐 Corriger la page (perspective, bords)": "📐 Correct the page (perspective, edges)", "🔵 Insérer un cachet": "🔵 Insert a stamp", "🔎 Zoom sur une zone": "🔎 Zoom to an area", "☰ Miniatures des pages": "☰ Page thumbnails", "🎨 Modifier (Atelier : textes, images, calques)": "🎨 Edit (Workshop: text, images, layers)", "⇥ Document suivant": "⇥ Next document", "✕ Fermer le document actif": "✕ Close active document", "📂 Aucun document ouvert : ouvrir un PDF…": "📂 No document open: open a PDF…", "Annoter": "Annotate", "Remplir": "Fill", "Modifier": "Edit", "Miniatures": "Thumbnails", "Rechercher": "Search", "Annuler": "Undo", "Rétablir": "Redo", "Imprimer": "Print", "Partager": "Share"});
+Object.assign(I18N_EX,{"✍ Signature à main levée": "✍ Freehand signature", "✍ Signer à l'écran (sans l'enregistrer)": "✍ Sign on screen (not saved)", "📥 Image de signature (sans l'enregistrer)": "📥 Signature image (not saved)", "✓ Apposer cette signature (sans l'enregistrer)": "✓ Apply this signature (not saved)"});
 Object.assign(I18N_EX,{"📷 Appareil photo":"📷 Camera","🖼 Importer":"🖼 Import","Ouvrir dans le lecteur PDF":"Open in the PDF reader","📁 Emplacement des fichiers…": "📁 File location…", "Enregistrement": "Saving", "Changer": "Change", "Téléchargements": "Downloads", "demander à chaque fois": "ask every time"});
 function tr(s){if(UI!=='en'||!s)return s;const t=s.trim();if(!t)return s;if(Object.prototype.hasOwnProperty.call(I18N_EX,t))return s.replace(t,I18N_EX[t]);let o=s;for(const[r,rep]of I18N_RX)o=o.replace(r,rep);return o}
 const LOC=()=>UI==='en'?'en-GB':'fr-FR';
@@ -1962,9 +1966,9 @@ function sgImgPrev(){const pc=$('sgImgC'),o=sgFromImage();if(!o){pc.width=pc.hei
 $('sgThr').oninput=()=>{$('sgThr').nextElementSibling.textContent=$('sgThr').value;clearTimeout(sgImgPrev.t);sgImgPrev.t=setTimeout(sgImgPrev,120)};$('sgRecol').onchange=sgImgPrev;
 $('sgShow').onchange=()=>['sgPw1','sgPw2'].forEach(id=>$(id).type=$('sgShow').checked?'text':'password');
 let sgCapCb=null;
-function sgKeepSync(){const k=$('sgKeep').checked;$('sgPwBox').hidden=!k;$('sgSave').textContent=tr(k?'🔒 Chiffrer et enregistrer dans la banque':'✓ Utiliser cette signature sans l\'enregistrer')}
+function sgKeepSync(){const k=$('sgKeep').checked;$('sgPwBox').hidden=!k;$('sgSave').textContent=tr(k?'🔒 Chiffrer et enregistrer dans la banque':(sgCapCb?'✓ Apposer cette signature (sans l\'enregistrer)':'✓ Utiliser cette signature sans l\'enregistrer'))}
 $('sgKeep').onchange=sgKeepSync;
-function sgOpenCap(mode,cb){sgCapCb=cb||null;sgStrokes=[];sgImgSrc=null;['sgName','sgPw1','sgPw2'].forEach(id=>$(id).value='');say('sgCapMsg','');$('sgKeep').checked=true;sgKeepSync();$('sgCap').hidden=false;$('sgThick').oninput();$('sgThr').oninput();
+function sgOpenCap(mode,cb,keep){sgCapCb=cb||null;sgStrokes=[];sgImgSrc=null;['sgName','sgPw1','sgPw2'].forEach(id=>$(id).value='');say('sgCapMsg','');$('sgKeep').checked=keep!==false;sgKeepSync();$('sgCap').hidden=false;$('sgThick').oninput();$('sgThr').oninput();
   const b=$('sgCapTabs').querySelector(`[data-c="${mode||'draw'}"]`);b&&b.click();requestAnimationFrame(()=>{if(sgMode==='draw')sgPadSize()})}
 $('sgNew').onclick=()=>sgOpenCap('draw',sgPickCb?((img,name,dec)=>{const cb=sgPickCb;$('sgBank').hidden=true;sgPickCb=null;cb(img,name,dec)}):null);
 $('sgCapCancel').onclick=()=>{$('sgCap').hidden=true;sgStrokes=[];sgImgSrc=null;sgCapCb=null};
@@ -2064,7 +2068,9 @@ function sigDecode(bytes){if(bytes[0]===0x89&&bytes[1]===0x50)return{png:bytes,s
 function anUseSig(img,name,dec){const k='s'+(++sigSeq);SIGMEM[k]={img,name,strokes:dec&&dec.strokes,ar:dec&&dec.ar?dec.ar:img.height/img.width,png:dec&&dec.png};an.lastSig=k;anTool('sig');anSigInfo();say('anMsg',`${tr('Signature prête')} : ${name}. ${tr('Touchez la page pour la poser.')}`)}
 function anSigInfo(){const s=an.lastSig&&SIGMEM[an.lastSig];$('anSigCur').textContent=s?`${tr('Signature prête')} : ${s.name}. ${tr('Touchez la page pour la poser.')}`:tr('Choisissez comment signer : à l\'écran, avec une image, ou une signature de la banque.')}
 function anPickSig(){openBank(anUseSig)}
-$('anSigDraw').onclick=()=>sgOpenCap('draw',anUseSig);$('anSigImg').onclick=()=>sgOpenCap('img',anUseSig);
+$('anSigDraw').onclick=()=>sgOpenCap('draw',anUseSig,false);$('anSigImg').onclick=()=>sgOpenCap('img',anUseSig,false);
+/* v75 : signature à main levée apposée une seule fois, sans passer par la banque */
+$('anFreeSig').onclick=()=>{anTool('sig');sgOpenCap('draw',anUseSig,false)};
 $('anSigPick').onclick=anPickSig;
 /* modèles de texte rapides */
 document.querySelectorAll('#anEd [data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q,s=an.lastSig&&SIGMEM[an.lastSig]?SIGMEM[an.lastSig].name:'';const t={name:s||tr('Nom du signataire'),date:todayStr(),lu:tr('Lu et approuvé'),fait:LOC().startsWith('en')?`Done at ……………, on ${todayStr()}`:`Fait à ……………, le ${todayStr()}`}[q];const a=anSelA();
@@ -3415,7 +3421,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v74)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v75)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
