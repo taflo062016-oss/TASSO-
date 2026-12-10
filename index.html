@@ -317,7 +317,7 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <div class="row">
         <button class="btn dark" id="pdfBtn" disabled>Enregistrer en PDF</button>
         <button class="btn" id="jpgBtn" disabled>Images JPG</button>
-        <button class="btn warn" id="clearBtn" disabled>Tout effacer</button>
+        <button class="btn warn" id="clearBtn" disabled>Tout effacer</button><div style="flex-basis:100%" class="tswhere" style="font-size:.86em;opacity:.85;margin:4px 0 0">📁 <span class="tsw">Enregistrement : …</span> <button type="button" class="btn" data-tsave style="padding:2px 10px;min-height:0;font-size:.95em">Changer</button></div>
       </div>
       <div class="row"><button class="btn" id="sgBankBtn">✍ Banque de signatures</button><button class="btn" id="sfOpen">🖨 Effet document scanné</button><button class="btn" id="cvOpen">🔄 Convertir des images en PDF</button><button class="btn" id="rzOpen">🗜 Réduire la taille d'un fichier</button><label class="btn" for="inPdf">📄 Importer un PDF à signer</label><input id="inPdf" type="file" accept="application/pdf,.pdf" hidden></div>
       <label class="mtck"><input type="checkbox" id="pdfLock"> 🔒 Protéger le PDF par un mot de passe</label>
@@ -621,13 +621,13 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <p class="note" id="cniHelp" style="margin:0">Photographiez ou importez chaque face : la page de traitement s'ouvre aussitôt pour recadrer la carte par ses quatre coins et la redresser.</p>
       <div class="cnislots">
         <div class="cnislot" data-side="r"><b id="cniSlotR">Recto</b><div class="cnith" id="cniThR">Aucune image</div>
-          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniInR">📷 Photo / importer</label><button class="btn" data-ca="crop" data-s="r">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="r">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="r" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="r" title="Retirer">✕</button></div>
+          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniCamR">📷 Appareil photo</label><label class="btn" for="cniInR">🖼 Importer</label><button class="btn" data-ca="crop" data-s="r">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="r">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="r" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="r" title="Retirer">✕</button></div>
           <label class="lbl">Inclinaison fine <span id="cniTiltRV">0°</span></label><input type="range" id="cniTiltR" min="-8" max="8" step="0.1" value="0">
-          <input id="cniInR" type="file" accept="image/*" hidden></div>
+          <input id="cniInR" type="file" accept="image/*" hidden><input id="cniCamR" type="file" accept="image/*" capture="environment" hidden></div>
         <div class="cnislot" data-side="v" id="cniSlotV"><b>Verso</b><div class="cnith" id="cniThV">Aucune image</div>
-          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniInV">📷 Photo / importer</label><button class="btn" data-ca="crop" data-s="v">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="v">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="v" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="v" title="Retirer">✕</button></div>
+          <div class="row" style="gap:5px;flex-wrap:wrap"><label class="btn pri" for="cniCamV">📷 Appareil photo</label><label class="btn" for="cniInV">🖼 Importer</label><button class="btn" data-ca="crop" data-s="v">✂ Recadrer, redresser</button><button class="btn" data-ca="ret" data-s="v">🎨 Retoucher</button><button class="btn" data-ca="rot" data-s="v" title="Tourner de 90°">↻ 90°</button><button class="btn warn" data-ca="del" data-s="v" title="Retirer">✕</button></div>
           <label class="lbl">Inclinaison fine <span id="cniTiltVV">0°</span></label><input type="range" id="cniTiltV" min="-8" max="8" step="0.1" value="0">
-          <input id="cniInV" type="file" accept="image/*" hidden></div>
+          <input id="cniInV" type="file" accept="image/*" hidden><input id="cniCamV" type="file" accept="image/*" capture="environment" hidden></div>
       </div>
       <h3 class="mth">2. Mise en page sur la feuille A4</h3>
       <div class="cnig">
@@ -847,7 +847,7 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
     <label class="mtck" id="cvZipL" hidden><input type="checkbox" id="cvZip" checked> Regrouper les PDF séparés dans un fichier ZIP (recommandé sur téléphone)</label>
     <label class="mtck"><input type="checkbox" id="cvLock"> 🔒 Protéger par un mot de passe</label>
     <div class="row" id="cvLockF" hidden><input id="cvPw" class="sel" type="password" placeholder="Mot de passe" autocomplete="new-password" style="flex:1"><input id="cvPw2" class="sel" type="password" placeholder="Confirmer" autocomplete="new-password" style="flex:1"></div>
-    <div class="row"><button class="btn pri" id="cvGo">⇩ Convertir et enregistrer</button><button class="btn" id="cvEdit">✍ Ouvrir dans Documents (signer, annoter)</button></div>
+    <div class="row"><button class="btn pri" id="cvGo">⇩ Convertir et enregistrer</button><button class="btn" id="cvEdit">✍ Ouvrir dans Documents (signer, annoter)</button></div><div class="tswhere" style="font-size:.86em;opacity:.85;margin:4px 0 0">📁 <span class="tsw">Enregistrement : …</span> <button type="button" class="btn" data-tsave style="padding:2px 10px;min-height:0;font-size:.95em">Changer</button></div>
     <div id="cvMsg" class="msg" role="status"></div>
   </div>
 </div>
@@ -931,6 +931,10 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Lieu d'enregistrement (v73)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : menu Outils › Emplacement des fichiers : demander à chaque fois (« Enregistrer sous »), toujours dans un dossier choisi, ou Téléchargements. Sur téléphone Android, le navigateur impose Téléchargements : le bouton Partager envoie ensuite le fichier ailleurs.</dd>
+      <dt>Atelier par document (v73)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : chaque onglet a son propre travail dans l'Atelier ; les modifications sont reportées dans le PDF (impression et enregistrement montrent la version modifiée) ; menu clic droit propre au logiciel ; confirmation avant de fermer un onglet non enregistré.</dd>
       <dt>Formats camerounais de photo d'identité (v72)</dt>
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; ajoutés par Claude : 4×4 cm (passeport, concours, dossiers), 4×4 cm en fichier, visa électronique, 3×4 cm et 4×5 cm, avec leurs gabarits et planches d'impression.</dd>
       <dt>Fusion de l'interface (v71)</dt>
@@ -987,6 +991,7 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
 <div id="errBar" role="alert" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#e5533d;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui"></div>
 <script src="tasso-ia.js"></script>
 <script src="tasso-couleur.js"></script>
+<script src="tasso-save.js"></script>
 <script src="tasso-cachet.js"></script>
 <script>window.addEventListener('error',e=>{const b=document.getElementById('errBar');if(b){b.style.display='block';b.textContent='Erreur : '+(e.message||'inconnue')+' (ligne '+(e.lineno||'?')+'). Envoyez une capture de ce message.'}});</script>
 <script>
@@ -1086,9 +1091,10 @@ Object.assign(I18N_EX,{"🖨 Imprimer le PDF ouvert (avec aperçu)": "🖨 Print
 Object.assign(I18N_EX,{"🔍 Affichage normal": "🔍 Normal display", "🔎 Affichage compact (éléments plus petits)": "🔎 Compact display (smaller elements)", "🔬 Affichage très compact (plus fin encore)": "🔬 Very compact display (even finer)"});
 Object.assign(I18N_EX,{"Mes photos": "My photos", "📷 Prendre ou importer une photo": "📷 Take or import a photo", "📷 Mes photos : redressement, retouche": "📷 My photos: straighten, retouch", "Photo ajoutée : touchez « Retoucher » ou « Enregistrer ».": "Photo added: tap “Retouch” or “Save”.", "Fonctions retirées": "Removed features", "Prenez une photo avec l'appareil du téléphone ou importez-en une : vous pourrez ensuite la redresser, la retoucher, l'enregistrer, la scanner comme document ou en faire une photo d'identité.": "Take a photo with the phone camera or import one: you can then straighten, retouch, save it, scan it as a document or make an ID photo.", "Scan de documents, photos d'identité (IRCC, DV, Schengen…), retouche de photos, cachets, QR codes.": "Document scanning, ID photos (IRCC, DV, Schengen…), photo retouching, stamps, QR codes."});
 Object.assign(I18N_EX,{"CNI recto verso sur A4": "ID card front & back on A4", "🪪 CNI recto verso sur A4…": "🪪 ID card front & back on A4…", "Recto": "Front", "Verso": "Back", "Aucune image": "No image", "Face recadrée et redressée.": "Side cropped and straightened.", "Image illisible.": "Unreadable image.", "Importez au moins une face de la carte.": "Import at least one side of the card.", "Préparation du PDF…": "Preparing the PDF…", "PDF A4 enregistré": "A4 PDF saved", "Mise en page automatique rétablie.": "Automatic layout restored.", "Placer sur la feuille": "Place on the sheet", "Recto : importez la face avant": "Front: import the front side", "Verso : importez la face arrière": "Back: import the back side"});
-Object.assign(I18N_EX,{"Passeport ou document centré sur A4": "Passport or document centred on A4", "📘 Passeport ou document centré sur A4…": "📘 Passport or document centred on A4…", "Document": "Document", "1. Le document": "1. The document", "1. Les deux faces": "1. Both sides", "📘 Document centré sur A4": "📘 Document centred on A4", "🪪 CNI recto verso sur A4": "🪪 ID card front & back on A4", "Importez le document": "Import the document"});
+Object.assign(I18N_EX,{"Doc sur A4": "Doc on A4", "📘 Doc sur A4…": "📘 Doc on A4…", "Document": "Document", "1. Le document": "1. The document", "1. Les deux faces": "1. Both sides", "📘 Document centré sur A4": "📘 Document centred on A4", "🪪 CNI recto verso sur A4": "🪪 ID card front & back on A4", "Importez le document": "Import the document"});
 Object.assign(I18N_EX,{"PDF enregistré (mode simplifié)": "PDF saved (simplified mode)", "PDF ignoré(s)": "PDF(s) skipped", "Envoyez une capture de ce message pour que le problème soit corrigé.": "Send a screenshot of this message so the problem can be fixed.", "Plusieurs documents (v70)": "Several documents (v70)"});
 Object.assign(I18N_EX,{"Lire et modifier un PDF": "Read and edit a PDF", "📕 Lire et modifier un PDF": "📕 Read and edit a PDF", "Lire un PDF": "Read a PDF", "Fenêtre": "Window", "Document": "Document", "Le lecteur PDF n'a pas pu s'ouvrir.": "The PDF reader could not open.", "📂 Ouvrir un PDF…": "📂 Open a PDF…", "✕ Fermer ce document": "✕ Close this document", "💾 Enregistrer": "💾 Save", "📤 Partager": "📤 Share", "🖨 Imprimer avec aperçu": "🖨 Print with preview", "🏠 Accueil (tous les outils)": "🏠 Home (all tools)", "↶ Annuler": "↶ Undo", "↷ Rétablir": "↷ Redo", "🔍 Rechercher dans le document": "🔍 Search in document", "🖌 Retoucher la page": "🖌 Retouch the page", "📐 Corriger la page (perspective, bords)": "📐 Correct the page (perspective, edges)", "🔵 Insérer un cachet": "🔵 Insert a stamp", "🔎 Zoom sur une zone": "🔎 Zoom to an area", "☰ Miniatures des pages": "☰ Page thumbnails", "🎨 Modifier (Atelier : textes, images, calques)": "🎨 Edit (Workshop: text, images, layers)", "⇥ Document suivant": "⇥ Next document", "✕ Fermer le document actif": "✕ Close active document", "📂 Aucun document ouvert : ouvrir un PDF…": "📂 No document open: open a PDF…", "Annoter": "Annotate", "Remplir": "Fill", "Modifier": "Edit", "Miniatures": "Thumbnails", "Rechercher": "Search", "Annuler": "Undo", "Rétablir": "Redo", "Imprimer": "Print", "Partager": "Share"});
+Object.assign(I18N_EX,{"📷 Appareil photo":"📷 Camera","🖼 Importer":"🖼 Import","Ouvrir dans le lecteur PDF":"Open in the PDF reader","📁 Emplacement des fichiers…": "📁 File location…", "Enregistrement": "Saving", "Changer": "Change", "Téléchargements": "Downloads", "demander à chaque fois": "ask every time"});
 function tr(s){if(UI!=='en'||!s)return s;const t=s.trim();if(!t)return s;if(Object.prototype.hasOwnProperty.call(I18N_EX,t))return s.replace(t,I18N_EX[t]);let o=s;for(const[r,rep]of I18N_RX)o=o.replace(r,rep);return o}
 const LOC=()=>UI==='en'?'en-GB':'fr-FR';
 const ORIG=new WeakMap(),LAST=new WeakMap();
@@ -1603,6 +1609,8 @@ function cniThumbs(){['r','v'].forEach(s=>{const t=$('cniTh'+s.toUpperCase());t.
 async function cniImport(side,file){if(!file)return;try{const c=await loadImg(file,3000);const out=await tassoEditImage(c,'carte');CNI[side]=out||c;CNI.tilt[side]=0;$('cniTilt'+side.toUpperCase()).value=0;$('cniTilt'+side.toUpperCase()+'V').textContent='0°';cniThumbs();cniDraw();say('cniMsg',out?tr('Face recadrée et redressée.'):tr('Image ajoutée sans recadrage : touchez « ✂ Recadrer, redresser » si besoin.'))}catch(e){say('cniMsg',tr('Image illisible.'),true)}}
 $('cniInR').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('r',f)};
 $('cniInV').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('v',f)};
+$('cniCamR').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('r',f)};
+$('cniCamV').onchange=e=>{const f=e.target.files[0];e.target.value='';cniImport('v',f)};
 $('cniEd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ca){const s=b.dataset.s,c=CNI[s];if(!c)return;
     if(b.dataset.ca==='crop'){const o=await tassoEditImage(c,'carte');if(o){CNI[s]=o;CNI.tilt[s]=0;$('cniTilt'+s.toUpperCase()).value=0}}
@@ -1657,7 +1665,8 @@ function cniPdfBytesOld(c,PWmm,PHmm){const jpg=atob(c.toDataURL('image/jpeg',.9)
 async function cniMake(){if(cniOne()?!CNI.r:(!CNI.r&&!CNI.v)){say('cniMsg',tr('Importez au moins une face de la carte.'),true);return null}
   const[PW,PH]=cniPage();toast(tr('Préparation du PDF…'));await new Promise(r=>setTimeout(r,30));const c=cniRender(+$('cniDpi').value,false);const b=cniPdfBytes(c,PW,PH);c.width=0;
   return new File([b],(cniOne()?'Document_A4_':'CNI_recto_verso_A4_')+new Date().toISOString().slice(0,10)+'.pdf',{type:'application/pdf'})}
-function cniDownload(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function cniDownload(f){if(window.TSAVE){TSAVE.save(f,f.name).then(r=>{if(r===null)cniDl0(f)});return}cniDl0(f)}
+function cniDl0(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 $('cniPdf').onclick=$('cniPdf2').onclick=async()=>{const f=await cniMake();if(!f)return;cniDownload(f);say('cniMsg',tr('PDF A4 enregistré')+' ('+Math.round(f.size/1024)+' Ko).')};
 $('cniShare').onclick=async()=>{const f=await cniMake();if(!f)return;if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(e){}}else cniDownload(f)};
 $('cniPrint').onclick=async()=>{const f=await cniMake();if(!f)return;const coarse=matchMedia('(pointer:coarse)').matches;if(coarse&&navigator.canShare&&navigator.canShare({files:[f]})){toast(tr('Choisissez « Imprimer » ou l\'application de votre imprimante.'));navigator.share({files:[f]}).catch(()=>{});return}
@@ -2529,7 +2538,7 @@ function shOffer(name,data){try{const f=shFile(name,data),now=Date.now();
   if(now-shT0>4000)shBatch=[];shT0=now;shBatch.push(f);if(shBatch.length>30)shBatch.shift();
   const canSh=shCan([f]);if(!canSh&&!/\.pdf$/i.test(name))return;
   let bar=$('shBar');if(!bar){bar=document.createElement('div');bar.id='shBar';bar.className='shbar';bar.setAttribute('role','status');
-    bar.innerHTML='<span id="shTxt"></span><button class="btn" id="shPdf" hidden>📕 '+tr('Ouvrir dans TASSO\' PDF')+'</button><button class="btn pri" id="shGo">📤 '+tr('Partager')+'</button><button class="shx" id="shX" aria-label="'+tr('Fermer')+'">×</button>';document.body.appendChild(bar);
+    bar.innerHTML='<span id="shTxt"></span><button class="btn" id="shPdf" hidden>📕 '+tr('Ouvrir dans le lecteur PDF')+'</button><button class="btn pri" id="shGo">📤 '+tr('Partager')+'</button><button class="shx" id="shX" aria-label="'+tr('Fermer')+'">×</button>';document.body.appendChild(bar);
     $('shX').onclick=()=>bar.classList.remove('on');$('shPdf').onclick=()=>{const f=shBatch[shBatch.length-1];if(f)toTassoPdf(f,f.name)};
     $('shGo').onclick=async()=>{let fs=shBatch.filter(x=>shCan([x]));if(!shCan(fs))fs=fs.slice(-1);
       try{await navigator.share({files:fs,title:fs.length===1?fs[0].name:fs.length+' '+tr('fichiers')})}catch(e){if(!e||e.name!=='AbortError')toast('Partage impossible : enregistrez le fichier puis envoyez-le depuis Fichiers.')}}}
@@ -2537,6 +2546,7 @@ function shOffer(name,data){try{const f=shFile(name,data),now=Date.now();
   $('shGo').textContent='📤 '+tr('Partager')+(n>1?' ('+n+')':'');
   $('shGo').hidden=!canSh;bar.classList.add('on');clearTimeout(shHide);shHide=setTimeout(()=>bar.classList.remove('on'),15000)}catch(e){console.warn(e)}}
 async function save(filename,data,msgId){
+  if(!dl&&window.TSAVE){const r=await TSAVE.save(data,filename);if(r===true){shOffer(filename,data);return true}if(r===false){say(msgId,'Enregistrement annulé.');return false}}
   if(!dl){try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);shOffer(filename,data);return true}catch(e){say(msgId,'Enregistrement impossible dans cette vue.');return false}}
   try{await dl.save({filename,data});shOffer(filename,data);return true}catch(e){if(e&&e.code==='declined')say(msgId,'Enregistrement annulé.');else say(msgId,'Impossible d\'enregistrer ('+(e&&e.code||'erreur')+').');return false}}
 $('pdfBtn').onclick=async()=>{let opt={};if($('pdfLock').checked){const pw=$('pdfPw').value;if(pw!==$('pdfPw2').value){say('docMsg',tr('Les deux mots de passe du PDF ne sont pas identiques.'));return}if(!pdfPwOk(pw)){say('docMsg',tr('Mot de passe du PDF : 4 à 32 caractères, lettres sans signes spéciaux (les accents courants sont acceptés).'));return}opt={pw,owner:pw}}
@@ -3244,7 +3254,7 @@ const HM_TOOLS=[
  ['lock','Protéger un PDF','#4ade80','#15803d','g:lock'],
  ['id',"Photo d'identité",'#60a5fa','#1d4ed8','g:person'],
  ['cni','CNI recto verso sur A4','#93c5fd','#1d4ed8','t:CNI'],
- ['doca4','Passeport ou document centré sur A4','#a5b4fc','#4338ca','t:A4'],
+ ['doca4','Doc sur A4','#a5b4fc','#4338ca','t:A4'],
  ['mt','Montage recto verso','#fdba74','#ea580c','t:IRCC'],
  ['ret','Retouche photo','#f472b6','#be185d','t:IMG'],
  ['qr','QR / codes-barres','#64748b','#13233a','t:QR'],
@@ -3264,7 +3274,12 @@ function hmIcon(k,c1,c2,m){const id='hmg'+k,[kind,v]=m.split(':');
   return `<svg viewBox="0 0 60 66" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><path d="M10 4h28l18 18v36a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#${id})"/><path d="M38 4v12a6 6 0 0 0 6 6h12z" fill="#fff" opacity=".45"/>${inner}</svg>`}
 function hmCounts(){const n=pages.length,p=cShots.length;$('hmDocN').textContent=n?`${n} ${n>1?tr('pages'):tr('page')}`:tr('Aucune page');$('hmPhN').textContent=p?`${p} ${tr(p>1?'photos':'photo')}`:tr('Aucune photo')}
 $('hmGrid').innerHTML=HM_TOOLS.map(([k,l,c1,c2,m])=>`<button class="hmt" data-hm="${k}">${hmIcon(k,c1,c2,m)}<span>${l}</span></button>`).join('');
+/* v73 : choix du lieu d'enregistrement */
+async function tsWhere(){if(!window.TSAVE)return;const l=await TSAVE.label();document.querySelectorAll('.tsw').forEach(e=>e.textContent=tr('Enregistrement')+' : '+tr(l))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tsave]');if(b&&window.TSAVE){e.preventDefault();TSAVE.settings().then(tsWhere)}});
+setTimeout(tsWhere,300);
 function hmGo(k){
+  if(k==='tsave'){window.TSAVE&&TSAVE.settings().then(tsWhere);return}
   if(k==='scan'){tab('doc');$('inDoc').click()}
   else if(k==='cv')$('cvOpen').click();
   else if(k==='sign'){tab('doc');$('inPdf').click()}
@@ -3308,7 +3323,7 @@ addEventListener('popstate',()=>{if(hmCur&&hmCur!=='home'&&!(history.state&&hist
 /* ---------- barre de menus et barre d'outils ---------- */
 function mbPdfMenus(){let docs=[];try{const w=$('pdfFrame').contentWindow;docs=w&&w.tpdfDocs?w.tpdfDocs.list():[]}catch(e){}
   const V=MB_MENUS.view.filter(x=>!['home','docs','photos'].includes(x[0]));
-  return{file:[['pdf:open','📂 Ouvrir un PDF…','Ctrl+O'],['pdf:close','✕ Fermer ce document','Ctrl+W'],['-'],['pdf:btnSave','💾 Enregistrer','Ctrl+S'],['pdf:btnShare','📤 Partager'],['pdf:print','🖨 Imprimer avec aperçu','Ctrl+P'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['-'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['home','🏠 Accueil (tous les outils)']],
+  return{file:[['pdf:open','📂 Ouvrir un PDF…','Ctrl+O'],['pdf:close','✕ Fermer ce document','Ctrl+W'],['-'],['pdf:btnSave','💾 Enregistrer','Ctrl+S'],['pdf:btnShare','📤 Partager'],['pdf:print','🖨 Imprimer avec aperçu','Ctrl+P'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['tsave','📁 Emplacement des fichiers…'],['-'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['home','🏠 Accueil (tous les outils)']],
     edit:[['pdf:btnUndo','↶ Annuler','Ctrl+Z'],['pdf:btnRedo','↷ Rétablir','Ctrl+Y'],['pdf:btnSearch','🔍 Rechercher dans le document','Ctrl+F'],['-'],['pdf:page:retouche','🖌 Retoucher la page'],['pdf:page:document','📐 Corriger la page (perspective, bords)'],['pdf:stamp','🔵 Insérer un cachet'],['pdf:ia','🤖 Assistant IA du document']],
     view:[['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['pdf:zone','🔎 Zoom sur une zone'],['pdf:btnSide','☰ Miniatures des pages'],['-'],...V],
     pdf:[['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Modifier (Atelier : textes, images, calques)']],
@@ -3318,7 +3333,7 @@ const MB_MENUS={
  file:[['open','📥 Ouvrir des fichiers…','Ctrl+O'],['pdf:open','📂 Ouvrir un PDF à éditer…'],['scan','📷 Scanner un document'],['cv','🖼 Images en PDF'],['-'],['save','💾 Enregistrer les pages en PDF','Ctrl+S'],['pdf:print','🖨 Imprimer le PDF ouvert (avec aperçu)'],['tpdf','📕 Lire et modifier un PDF'],['-'],['install','⤓ Installer l\'application']],
  edit:[['ret','🎨 Retouche photo'],['sign','✍ Signer un PDF'],['sf','🖨 Effet document scanné'],['rz','🗜 Réduire la taille d\'un fichier'],['lock','🔒 Protéger un PDF par mot de passe']],
  view:[['home','🏠 Accueil'],['density:normal','🔍 Affichage normal'],['density:compact','🔎 Affichage compact (éléments plus petits)'],['density:mini','🔬 Affichage très compact (plus fin encore)'],['-'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
- tools:[['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Passeport ou document centré sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF']],
+ tools:[['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Doc sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['tsave','📁 Emplacement des fichiers…'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF']],
  pdf:[['pdf:open','📂 Ouvrir un PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['pdf:zone','🔎 Zoom sur une zone (tracer un rectangle)'],['pdf:print','🖨 Imprimer avec aperçu'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['pdf:stamp','🔵 Insérer un cachet (Atelier)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
  help:[['about','ⓘ À propos (qui a fait quoi)'],['ver','🔎 Version installée']]};
 function mbClose(){$('mbDrop').hidden=true;document.querySelectorAll('#menubar [data-mb]').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -3400,7 +3415,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v71)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v73)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
