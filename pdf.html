@@ -2986,7 +2986,7 @@ function aBuildPagesBar() {
 
 /* ---------- interface de l'Atelier ---------- */
 const A_TOOLS = [
-  ['move', '✥', 'Déplacer / transformer (V)', 'v'], ['select', '⬚', 'Sélection de zone : rectangle, ellipse, lasso, baguette magique (M)', 'm'], ['crop', '⛶', 'Rogner (C)', 'c'],
+  ['move', '✥', 'Déplacer / transformer (V)', 'v'], ['select', '⬚', 'Sélection de zone : rectangle, ellipse, lasso, baguette magique (M)', 'm'], ['crop', '✂️', 'Rogner (C) : la page entière, ou le calque sélectionné', 'c'],
   ['hand', '✋', 'Main : faire glisser la vue (H, ou Espace) ; Maj + molette : défiler à l\'horizontale, Alt + molette : à la verticale', 'h'], ['zoom', '🔍', 'Zoom (Z) — Alt+clic pour dézoomer ; la molette zoome partout', 'z'],
   ['text', '🅣', 'Zone de texte (T)', 't'], ['rect', '▭', 'Rectangle (U)', 'u'], ['ellipse', '◯', 'Ellipse', null], ['line', '╱', 'Ligne', null], ['arrow', '➝', 'Flèche (A)', 'a'], ['poly', '⬡', 'Polygone', null], ['star', '☆', 'Étoile', null],
   ['brush', '🖌️', 'Pinceau (B)', 'b'], ['eraser', '🧽', 'Gomme (E)', 'e'], ['clone', '🔂', 'Tampon de duplication (S) — Alt+clic pour la source', 's'], ['fill', '🪣', 'Pot de peinture (G)', 'g'], ['pick', '💧', 'Pipette (I)', 'i']
@@ -3013,6 +3013,7 @@ function aBuildUI() {
     ab('📐', '', 'Afficher / masquer les marges', () => { A.guides = !A.guides; aEl('aGuides').classList.toggle('on', A.guides); aRender(); }, 'aGuides'),
     ab('#', '', 'Grille', () => { A.grid = !A.grid; aEl('aGrid').classList.toggle('on', A.grid); aRender(); }, 'aGrid'),
     ab('🧲', '', 'Magnétisme (alignement automatique)', () => { A.snap = !A.snap; aEl('aSnap').classList.toggle('on', A.snap); }, 'aSnap'),
+    ab('✂️', 'Rogner', 'Rogner la page ou le calque choisi (C) : tracez le cadre, ajustez les poignées puis validez', () => aSetTool('crop')),
     ab('⚙️', 'Format', 'Format du document', aDocFormatDialog),
     ab('✔', 'Appliquer au PDF', 'Reporter les modifications de l\'Atelier dans le document PDF ouvert (impression, enregistrement)', () => aApplyToDoc(true)),
     h('span', { style: 'flex:1' }));
@@ -3710,7 +3711,7 @@ document.addEventListener('keyup', e => { if (e.key === ' ' && aSpace) { aSpace 
 document.addEventListener('paste', e => {
   if (S.mode !== 'atelier' || !A.doc || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => isImgFile(f) || isPdfFile(f));
-  if (!files.length && selClip) { e.preventDefault(); selPasteClip(); return; }
+  if (selClipIsOurs(e)) { e.preventDefault(); selPasteClip(); return; }
   if (files.length) { e.preventDefault(); aImportFiles(files.map((f, i) => f.name && f.name !== 'image.png' ? f : new File([f], 'image_collée_' + (i + 1) + '.png', { type: f.type }))); }
 });
 window.addEventListener('beforeunload', () => { if (A.doc && A.dirty) aAutosave(); });
@@ -3992,11 +3993,31 @@ async function selCropLayerTo() { // rogner le calque actif sur la sélection
   A.crop = { id: L.id, r, ratio: null, ratioKey: 'free', rot0: L.rot || 0 }; selNone(); aCropApply();
 }
 let selClip = null;
-async function selCopyClip() { if (!A.selMask) return false; const r = await selExtract(); if (r) { selClip = r; toast('Zone copiée (Ctrl+V pour coller)'); } return true; }
+async function selCopyClip() {
+  if (!A.selMask) { toast('Faites d\'abord une sélection avec l\'outil ⬚'); return false; }
+  const r = await selExtract(); if (!r) { toast('Zone vide : rien à copier'); return true; }
+  selClip = r; r.stale = false; r.size = -1;
+  /* aussi dans le presse-papiers de l'ordinateur, pour coller dans Word, WhatsApp… */
+  try { const bl = await new Promise(res => r.c.toBlob(res, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': bl })]); r.size = bl.size; } catch (e) { }
+  toast('Zone copiée : Ctrl+V (ou 📥 Coller) la pose à côté');
+  return true;
+}
+window.addEventListener('blur', () => { if (selClip && selClip.size < 0) selClip.stale = true; });
+/* le collage vient-il de notre propre copie ? */
+function selClipIsOurs(e) {
+  if (!selClip) return false;
+  const f = [...(e.clipboardData && e.clipboardData.files || [])];
+  if (f.length === 1 && /png/.test(f[0].type) && selClip.size > 0 && Math.abs(f[0].size - selClip.size) < 64) return true;
+  if (!f.length && !selClip.stale) return true;
+  return false;
+}
 function selPasteClip() {
   if (!selClip) return false; aPush();
-  const n = mkLayer('image', { name: 'Collage', asset: addBmpAsset(cloneCanvas(selClip.c), 'collage'), x: selClip.x + 10, y: selClip.y + 10, w: selClip.w, h: selClip.h });
-  curPage().layers.push(n); A.sel = n.id; aSetTool('move'); aRefreshAll(); return true;
+  /* posé à côté de la zone d'origine : à droite, sinon en dessous, sinon légèrement décalé */
+  const S0 = A.doc.set, gap = 12, c = selClip; let x = c.x + c.w + gap, y = c.y;
+  if (x + c.w > S0.w) { x = c.x; y = c.y + c.h + gap; if (y + c.h > S0.h) { x = c.x - c.w - gap; y = c.y; if (x < 0) { x = c.x + 14; y = c.y + 14; } } }
+  const n = mkLayer('image', { name: 'Collage', asset: addBmpAsset(cloneCanvas(c.c), 'collage'), x, y, w: c.w, h: c.h });
+  curPage().layers.push(n); A.sel = n.id; selNone(); aSetTool('move'); aRefreshAll(); toast('Zone collée à côté : faites-la glisser où vous voulez'); return true;
 }
 function selDown(e, ev) {
   const op = e.shiftKey ? 'add' : e.altKey ? 'sub' : (A.selOp || 'new');
@@ -4052,7 +4073,16 @@ function cloneDab(s, px, py) {
 function cloneDown(e, ev) {
   let L = selLayer();
   if (!isRaster(L)) { const hit = aHit(ev.d[0], ev.d[1]); if (isRaster(hit)) { L = hit; A.sel = L.id; aSide(); } }
-  if (!isRaster(L)) { toast('Le tampon travaille sur un calque image ou dessin. Pour une page PDF ou un texte, pixellisez-le d\'abord (▦ dans Calques).', true, 6000); return true; }
+  if (!isRaster(L)) {
+    const T = (L && L.type !== 'group') ? L : aHit(ev.d[0], ev.d[1]);
+    if (T && !isRaster(T) && T.type !== 'group') {
+      if (T.locked) { toast('Ce calque est fixe 🔒 : libérez-le pour le retoucher'); return true; }
+      /* v76 : le tampon transforme lui-même la page PDF (ou le texte) en image ; Ctrl+Z pour revenir */
+      A.sel = T.id; aRasterize().then(() => toast('« ' + (T.name || 'Calque') + ' » est prêt pour le tampon. Définissez la source (Alt+clic ou 🎯 Source), puis peignez. Ctrl+Z pour revenir.', false, 7000));
+      return true;
+    }
+    toast('Touchez la page ou l\'image à retoucher', true); return true;
+  }
   if (L.locked) { toast('Ce calque est fixe 🔒 : libérez-le pour le retoucher'); return true; }
   const [px, py] = rasterPxOf(L, ev.d[0], ev.d[1]);
   if (e.altKey || A.cloneSetMode || !A.cloneSrc || A.cloneSrc.id !== L.id) {
@@ -4123,6 +4153,7 @@ function aExtToolOptions(t, o) {
     if (A.selMode === 'wand') o.append(sl('Tolérance', 0, 150, A.wandTol, v => A.wandTol = v), h('label', { style: 'display:flex;align-items:center;gap:4px;font-size:12px' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = A.wandContig; c.onchange = () => A.wandContig = c.checked; return c; })(), 'Contiguë'));
     o.append(sl('Adoucir', 0, 30, A.feather, v => A.feather = v));
     o.append(h('span', { class: 'asep' }),
+      btn('📋 Copier', () => selCopyClip(), 'Ctrl+C : copie la zone (aussi dans le presse-papiers de l\'ordinateur)'), btn('📥 Coller', () => selClip ? selPasteClip() : toast('Copiez d\'abord une zone'), 'Ctrl+V : colle la zone copiée à côté'),
       btn('⧉ Dupliquer la zone', () => selToLayer('dup'), 'Copie la zone sur un nouveau calque, prêt à être déplacé'),
       btn('📋 Copier → calque', () => selToLayer('copy'), 'Ctrl+J'), btn('✂️ Couper → calque', () => selToLayer('cut'), 'Ctrl+Maj+J'),
       btn('🧽 Effacer', selErase, 'Suppr'), btn('🪣 Remplir', selFill, 'Remplit avec la couleur principale'), btn('⛶ Rogner le calque', selCropLayerTo, 'Rogne le calque actif sur la sélection'),
@@ -4510,7 +4541,7 @@ async function aDocscanEdit(kind) {
 }
 /* ---- tracés de Bézier ---- */
 function pathNodesAbs(L) { return (L.nodes || []).map(n => ({ x: n.x * L.w, y: n.y * L.h, ix: n.ix * L.w, iy: n.iy * L.h, ox: n.ox * L.w, oy: n.oy * L.h })); }
-function pathTrace(x, L) {
+function vecPathTrace(x, L) {
   if (L.polys) { L.polys.forEach(pl => { pl.forEach((q, i) => i ? x.lineTo(q[0] * L.w, q[1] * L.h) : x.moveTo(q[0] * L.w, q[1] * L.h)); x.closePath(); }); return; }
   const N = pathNodesAbs(L); if (!N.length) return;
   x.moveTo(N[0].x, N[0].y);
@@ -4526,7 +4557,7 @@ function pathSvg(L) {
   if (L.closed && N.length > 2) { const a = N[N.length - 1], b = N[0]; d += ` C ${f(a.ox)} ${f(a.oy)} ${f(b.ix)} ${f(b.iy)} ${f(b.x)} ${f(b.y)} Z`; }
   return d;
 }
-{ const _sp = shapePath; shapePath = function (x, L) { if (L.kind === 'path') { x.beginPath(); pathTrace(x, L); return; } return _sp(x, L); };
+{ const _sp = shapePath; shapePath = function (x, L) { if (L.kind === 'path') { x.beginPath(); vecPathTrace(x, L); return; } return _sp(x, L); };
   const _ss = shapeSvgPath; shapeSvgPath = function (L) { return L.kind === 'path' ? pathSvg(L) : _ss(L); };
   const _fm = fillModeOf; fillModeOf = function (L) { if (L.kind === 'path' && !L.closed && !L.polys) return 'none'; return _fm(L); }; }
 function newPathLayer(absNodes, closed, name) {
@@ -5183,7 +5214,7 @@ function aPasteNew(t, at) {
 }
 document.addEventListener('paste', e => {
   if (S.mode !== 'atelier' || !A.doc || /INPUT|TEXTAREA/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
-  const files = [...(e.clipboardData && e.clipboardData.files || [])]; if (files.length) return;
+  if (selClipIsOurs(e)) { e.preventDefault(); e.stopImmediatePropagation(); selPasteClip(); return; }
   const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t || !t.trim()) return;
   e.preventDefault(); e.stopImmediatePropagation(); aPush();
   const L = selLayer();

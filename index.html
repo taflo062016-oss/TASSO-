@@ -932,6 +932,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Atelier : copier-coller, tampon, rogner (v76)</dt>
+      <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; réalisés par Claude : la zone sélectionnée se copie (Ctrl+C, aussi vers le presse-papiers de l'ordinateur) et se colle à côté (Ctrl+V) ; le tampon de duplication transforme lui-même une page PDF en image ; bouton Rogner visible ; correction du lancement par double-clic sous Windows.</dd>
       <dt>Signature à main levée (v75)</dt>
       <dd>Demandée par NKENLIFACK Florent TASSO' NDOMBOU ; réalisée par Claude : dans Signer un PDF, une signature peut être tracée dans l'espace de signature (épaisseur, couleur, recommencer), puis apposée sans être enregistrée dans la banque. La case « Enregistrer dans la banque » reste disponible.</dd>
       <dt>Lieu d'enregistrement (v73)</dt>
@@ -1123,7 +1125,8 @@ try{window.claude&&claude.use('downloads').then(d=>{dl=d})}catch(e){}
 const TABS={pdf:['tPdf','vPdf'],home:['tHome','vHome'],doc:['tDoc','vDoc'],ph:['tPh','vPh'],cam:['tCam','vCam'],qr:['tQr','vQr']};
 function tab(k){for(const n in TABS){$(TABS[n][0]).setAttribute('aria-selected',n===k);$(TABS[n][1]).hidden=n!==k}try{localStorage.setItem('scan_tab',k)}catch(e){}hmNav(k)}
 for(const n in TABS)$(TABS[n][0]).onclick=()=>tab(n);
-tab(location.hash==='#pdf'?'pdf':'home');
+/* v76 : la vue PDF demandée au lancement (#pdf, fichier ouvert depuis Windows) s'affiche une fois tout le script chargé */
+tab('home');if(location.hash==='#pdf')setTimeout(()=>tab('pdf'),0);
 
 /* ---------- chargement image ---------- */
 function loadImg(file,max){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
@@ -3421,7 +3424,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v75)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v76)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
