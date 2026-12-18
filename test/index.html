@@ -932,6 +932,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Atelier : copier-coller, tampon, rogner (v76)</dt>
+      <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; réalisés par Claude : la zone sélectionnée se copie (Ctrl+C, aussi vers le presse-papiers de l'ordinateur) et se colle à côté (Ctrl+V) ; le tampon de duplication transforme lui-même une page PDF en image ; bouton Rogner visible ; correction du lancement par double-clic sous Windows.</dd>
       <dt>Signature à main levée (v75)</dt>
       <dd>Demandée par NKENLIFACK Florent TASSO' NDOMBOU ; réalisée par Claude : dans Signer un PDF, une signature peut être tracée dans l'espace de signature (épaisseur, couleur, recommencer), puis apposée sans être enregistrée dans la banque. La case « Enregistrer dans la banque » reste disponible.</dd>
       <dt>Lieu d'enregistrement (v73)</dt>
@@ -1123,7 +1125,8 @@ try{window.claude&&claude.use('downloads').then(d=>{dl=d})}catch(e){}
 const TABS={pdf:['tPdf','vPdf'],home:['tHome','vHome'],doc:['tDoc','vDoc'],ph:['tPh','vPh'],cam:['tCam','vCam'],qr:['tQr','vQr']};
 function tab(k){for(const n in TABS){$(TABS[n][0]).setAttribute('aria-selected',n===k);$(TABS[n][1]).hidden=n!==k}try{localStorage.setItem('scan_tab',k)}catch(e){}hmNav(k)}
 for(const n in TABS)$(TABS[n][0]).onclick=()=>tab(n);
-tab(location.hash==='#pdf'?'pdf':'home');
+/* v76 : la vue PDF demandée au lancement (#pdf, fichier ouvert depuis Windows) s'affiche une fois tout le script chargé */
+tab('home');if(location.hash==='#pdf')setTimeout(()=>tab('pdf'),0);
 
 /* ---------- chargement image ---------- */
 function loadImg(file,max){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
@@ -3413,7 +3416,7 @@ addEventListener('resize',pdfFit);if(window.visualViewport)visualViewport.addEve
 async function pdfApi(){tab('pdf');await pdfLoaded;const w=$('pdfFrame').contentWindow;for(let i=0;i<300;i++){if(w&&w.TASSO&&w.TASSO.openFiles)return w.TASSO;await new Promise(r=>setTimeout(r,100))}throw new Error('TASSO PDF indisponible')}
 async function toTassoPdfFiles(files){try{const T=await pdfApi();if(files&&files.length)await T.openFiles(files,'replace')}catch(e){console.warn(e);toast(tr("Le lecteur PDF n'a pas pu s'ouvrir."))}}
 function toTassoPdf(blob,name){if(!blob){tab('pdf');return}const f=blob instanceof File?blob:new File([blob],name||'document.pdf',{type:blob.type||'application/pdf'});return toTassoPdfFiles([f])}
-async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=await pdfApi(),d=$('pdfFrame').contentDocument,w=$('pdfFrame').contentWindow;if(c==='ia'){w.tpdfIA&&w.tpdfIA();return}if(c==='close'){w.tpdfDocs&&w.tpdfDocs.close();return}if(c==='docnext'){if(w.tpdfDocs){const L=w.tpdfDocs.list(),k=L.findIndex(d=>d.on);if(L.length)w.tpdfDocs.switch((k+1)%L.length)}return}if(c.startsWith('doc:')){w.tpdfDocs&&w.tpdfDocs.switch(+c.slice(4));return}if(c==='print'){w.tpdfPrint&&w.tpdfPrint();return}if(c==='zone'){w.tpdfZone&&w.tpdfZone();return}if(c==='cmyk'){w.tpdfCmyk&&w.tpdfCmyk();return}if(c==='stamp'){w.tpdfStamp&&w.tpdfStamp();return}if(c.startsWith('page:')){w.tpdfPageEdit&&w.tpdfPageEdit(c.slice(5));return}if(c.startsWith('mode:'))T.setMode(c.slice(5));else{const b=d.getElementById(c);if(b)b.click()}}catch(e){console.warn(e)}}
+async function pdfCmd(c){if(c==='open'){$('pdfIn').click();return}try{const T=await pdfApi(),d=$('pdfFrame').contentDocument,w=$('pdfFrame').contentWindow;if(c==='ia'){w.tpdfIA&&w.tpdfIA();return}if(c==='btnUndo'&&w.tpdfUndo){w.tpdfUndo();return}if(c==='btnRedo'&&w.tpdfRedo){w.tpdfRedo();return}if(c==='close'){w.tpdfDocs&&w.tpdfDocs.close();return}if(c==='docnext'){if(w.tpdfDocs){const L=w.tpdfDocs.list(),k=L.findIndex(d=>d.on);if(L.length)w.tpdfDocs.switch((k+1)%L.length)}return}if(c.startsWith('doc:')){w.tpdfDocs&&w.tpdfDocs.switch(+c.slice(4));return}if(c==='print'){w.tpdfPrint&&w.tpdfPrint();return}if(c==='zone'){w.tpdfZone&&w.tpdfZone();return}if(c==='cmyk'){w.tpdfCmyk&&w.tpdfCmyk();return}if(c==='stamp'){w.tpdfStamp&&w.tpdfStamp();return}if(c.startsWith('page:')){w.tpdfPageEdit&&w.tpdfPageEdit(c.slice(5));return}if(c.startsWith('mode:'))T.setMode(c.slice(5));else{const b=d.getElementById(c);if(b)b.click()}}catch(e){console.warn(e)}}
 $('pdfIn').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)toTassoPdfFiles(f)};
 /* version Windows : un PDF double-cliqué dans l'Explorateur arrive dans la fenêtre déjà ouverte (attente longue côté serveur local) */
 const TASSO_LOCAL=location.hostname==='127.0.0.1'&&location.port==='8765';
@@ -3421,7 +3424,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v75)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v77)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
