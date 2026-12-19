@@ -34,7 +34,7 @@
   }
   async function pickSave(blob, name) {
     const x = ext(name).toLowerCase(), t = TYPES[x];
-    const opts = { suggestedName: name, id: 'tasso' };
+    const opts = { suggestedName: name, id: 'tasso' + (pickSave.sub ? '-' + pickSave.sub.replace(/[^a-z]/gi, '').slice(0, 20) : '') };
     if (isImg(x)) { const first = x === 'jpeg' ? 'jpg' : x; opts.types = [first, ...IMG.filter(k => k !== first)].map(k => ({ description: TYPES[k][0], accept: { [TYPES[k][1]]: ['.' + k] } })); }
     else if (t) opts.types = [{ description: t[0], accept: { [t[1]]: ['.' + x] } }];
     const fh = await window.showSaveFilePicker(opts);
@@ -80,10 +80,10 @@
   function cdb() { return new Promise((res, rej) => { const r = indexedDB.open('tasso-copies', 1); r.onupgradeneeded = () => r.result.createObjectStore('c', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
   async function cAll() { const d = await cdb(); return new Promise((res, rej) => { const r = d.transaction('c').objectStore('c').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); }); }
   async function cDel(id) { const d = await cdb(); return new Promise(res => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').delete(id); t.oncomplete = res; t.onerror = res; }); }
-  async function keepCopy(blob, name) {
+  async function keepCopy(blob, name, sub) {
     try {
       const d = await cdb();
-      await new Promise((res, rej) => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').add({ name, type: blob.type || '', size: blob.size, date: Date.now(), blob }); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      await new Promise((res, rej) => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').add({ name, sub: sub || '', type: blob.type || '', size: blob.size, date: Date.now(), blob }); t.oncomplete = res; t.onerror = () => rej(t.error); });
       const all = (await cAll()).sort((a, b) => a.date - b.date); let tot = all.reduce((n, x) => n + (x.size || 0), 0);
       for (const x of all) { if (tot <= CMAX) break; await cDel(x.id); tot -= x.size || 0; }
     } catch (e) { console.warn('TSAVE copie', e); }
@@ -99,7 +99,7 @@
       const all = (await cAll()).sort((a, b) => b.date - a.date), tot = all.reduce((n, x) => n + (x.size || 0), 0);
       box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:14px 16px 6px"><h3 style="margin:0;flex:1">🗄 Copies conservées</h3><button data-a="x" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button></div>
         <p style="margin:0 16px 8px;color:#46546b;font-size:13px">Chaque document enregistré par le logiciel est aussi gardé ici, sur cet appareil (${all.length} copie(s), ${fmtSz(tot)} sur 300 Mo ; les plus anciennes partent d'abord).</p>
-        <div style="overflow:auto;padding:0 10px 10px;flex:1">${all.length ? all.map(x => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid #e3e8f0;padding:8px 6px"><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${String(x.name).replace(/</g, '&lt;')}</div><small style="color:#46546b">${new Date(x.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${fmtSz(x.size || 0)}</small></div><button data-a="s" data-i="${x.id}" title="Enregistrer sous" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">💾</button><button data-a="p" data-i="${x.id}" title="Partager" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">📤</button><button data-a="d" data-i="${x.id}" title="Supprimer cette copie" style="border:0;background:#fdecec;border-radius:8px;padding:7px 9px;cursor:pointer">🗑</button></div>`).join('') : '<p style="padding:16px;color:#46546b">Aucune copie pour l\'instant.</p>'}</div>`;
+        <div style="overflow:auto;padding:0 10px 10px;flex:1">${all.length ? all.map(x => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid #e3e8f0;padding:8px 6px"><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.sub ? '📁 ' + String(x.sub).replace(/</g, '&lt;') + ' › ' : ''}${String(x.name).replace(/</g, '&lt;')}</div><small style="color:#46546b">${new Date(x.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${fmtSz(x.size || 0)}</small></div><button data-a="s" data-i="${x.id}" title="Enregistrer sous" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">💾</button><button data-a="p" data-i="${x.id}" title="Partager" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">📤</button><button data-a="d" data-i="${x.id}" title="Supprimer cette copie" style="border:0;background:#fdecec;border-radius:8px;padding:7px 9px;cursor:pointer">🗑</button></div>`).join('') : '<p style="padding:16px;color:#46546b">Aucune copie pour l\'instant.</p>'}</div>`;
       box.querySelector('[data-a=x]').onclick = close;
       box.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
         const id = +b.dataset.i, x = (await cAll()).find(y => y.id === id); if (!x) return;
@@ -110,9 +110,10 @@
     }
     draw();
   }
-  async function save(data, name, type, noCopy) {
+  /* sub : sous-dossier de rangement (« Signatures », « Modèles texte »…) */
+  async function save(data, name, type, noCopy, sub) {
     const mode = getMode(), blob = toBlob(data, type);
-    if (!noCopy) await keepCopy(blob, name);
+    if (!noCopy) await keepCopy(blob, name, sub);
     if (mode === 'dl') return null;
     if (mode === 'folder' && canDir()) {
       try {
@@ -120,13 +121,13 @@
         if (dir) {
           let p = await dir.queryPermission({ mode: 'readwrite' });
           if (p !== 'granted') { try { p = await dir.requestPermission({ mode: 'readwrite' }); } catch (e) { } }
-          if (p === 'granted') { const n = await freeName(dir, name), fh = await dir.getFileHandle(n, { create: true }); await writeHandle(fh, blob); note('Enregistré dans « ' + dir.name + ' » : ' + n); return true; }
+          if (p === 'granted') { const D = sub ? await dir.getDirectoryHandle(sub, { create: true }) : dir; const n = await freeName(D, name), fh = await D.getFileHandle(n, { create: true }); await writeHandle(fh, blob); note('Enregistré dans « ' + dir.name + (sub ? '/' + sub : '') + ' » : ' + n); return true; }
         }
       } catch (e) { console.warn('TSAVE dossier', e); }
       /* dossier indisponible : on demande */
     }
-    if (!canPick()) return mode === 'ask' && matchMedia('(pointer:coarse)').matches ? phoneDialog(blob, name) : null;
-    try { const n = await pickSave(blob, name); if (n) note('Enregistré : ' + n); return true; }
+    if (!canPick()) return mode === 'ask' && matchMedia('(pointer:coarse)').matches ? phoneDialog(blob, sub ? sub.replace(/[^\p{L}\p{N}]+/gu, '_') + '_' + name : name) : null;
+    try { pickSave.sub = sub || ''; const n = await pickSave(blob, name); if (n) note('Enregistré : ' + n); return true; }
     catch (e) {
       if (e && e.name === 'AbortError') return false;
       if (e && (e.name === 'SecurityError' || e.name === 'NotAllowedError')) return askClick(blob, name);

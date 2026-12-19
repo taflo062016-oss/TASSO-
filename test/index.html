@@ -950,6 +950,12 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Bureau (v81)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : traitement de texte (styles, polices, couleurs, listes, tableaux, images, signature de la banque, rechercher/remplacer, alinéa automatique) et tableur (formules en français ou en anglais, formats FCFA/€/%, feuilles, tri, somme automatique, copier-coller) ; ouverture DOCX, TXT, HTML, XLSX, CSV ; export DOCX, XLSX, PDF, TXT, CSV, HTML ; bouton « Envoyer à Claude » ; enregistrement automatique sur l'appareil.</dd>
+      <dt>Ouvrir et modifier (v81)</dt>
+      <dd>Une signature de la banque s'ouvre et se modifie (traits ajoutés ou effacés, retouche avec les outils réalistes) en gardant son mot de passe ; un texte du dossier « Modèles texte » s'ouvre, se modifie et remplace l'ancien ou s'ajoute. Rangement : dossier Signatures (banque) et dossier Modèles texte, aussi en sous-dossiers sur l'appareil.</dd>
+      <dt>Mon écriture (v81)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU pour parapher ses propres documents (DÉÏ GRACIA, Fruity, GENAK) ; réalisé par Claude : modèle de son écriture construit à partir de mots imposés écrits trois fois (photo ou écran), découpé en signes ; module et chaque section (chiffres, minuscules, majuscules, accents et signes, mots et paraphes) protégés par mot de passe et chiffrés (AES-GCM) sur l'appareil ; texte composé avec ces signes et envoyé à la banque de signatures.</dd>
       <dt>Écrire au doigt (v80)</dt>
       <dd>Application « TASSO' Écrire au doigt » (conçue et approuvée par NKENLIFACK Florent TASSO' NDOMBOU, écrite par Claude) intégrée au logiciel : tuile et menu Outils ; bouton « Outils réalistes » dans la création de signature ; depuis le module, « Envoyer à la banque de signatures ». La signature est rognée sur fond transparent puis enregistrée dans la banque ou apposée une seule fois.</dd>
       <dt>Menus Édition, Image et Fenêtre (v80)</dt>
@@ -1129,6 +1135,9 @@ Object.assign(I18N_EX,{"Lire et modifier un PDF": "Read and edit a PDF", "📕 L
 Object.assign(I18N_EX,{"✍ Signature à main levée": "✍ Freehand signature", "✍ Signer à l'écran (sans l'enregistrer)": "✍ Sign on screen (not saved)", "📥 Image de signature (sans l'enregistrer)": "📥 Signature image (not saved)", "✓ Apposer cette signature (sans l'enregistrer)": "✓ Apply this signature (not saved)"});
 Object.assign(I18N_EX,{"Générer un QR code": "Generate a QR code", "📷 Lire un code depuis une image": "📷 Read a code from an image", "Correction": "Error correction", "Taille": "Size", "Couleur": "Colour", "Fond": "Background", "💾 Enregistrer sous…": "💾 Save as…", "📤 Partager": "📤 Share", "✏ Modifier et générer": "✏ Edit and generate", "Texte trop long pour un QR code : raccourcissez-le ou baissez la correction.": "Text too long for a QR code: shorten it or lower the error correction.", "caractères": "characters", "Écrivez d'abord le texte du code.": "Type the code's text first.", "QR code enregistré.": "QR code saved.", "Lecture du code…": "Reading the code…", "Aucun code trouvé dans cette image.": "No code found in this image.", "Code lu : modifiez le texte, le nouveau code se met à jour.": "Code read: edit the text, the new code updates.", "Image illisible.": "Unreadable image."});
 Object.assign(I18N_EX,{"Image": "Image", "Fenêtre": "Window", "☀ Réglages (lumière, contraste, couleurs)…": "☀ Adjustments (light, contrast, colours)…", "📈 Courbes…": "📈 Curves…", "⚫ Noir et blanc (niveaux de gris)": "⚫ Black and white (greyscale)", "◐ Noir/blanc pur (seuil)": "◐ Pure black/white (threshold)", "🟤 Sépia": "🟤 Sepia", "🔄 Négatif": "🔄 Negative", "✨ Contraste automatique": "✨ Auto contrast", "🧾 Nettoyer un scan": "🧾 Clean a scan", "📄 Document noir et blanc net": "📄 Crisp black-and-white document", "🌈 Photo plus vive": "🌈 More vivid photo", "↺ Retrouver l'apparence d'origine": "↺ Restore original look", "✂ Couper": "✂ Cut", "📋 Copier": "📋 Copy", "📥 Coller": "📥 Paste", "⧉ Dupliquer": "⧉ Duplicate", "🗑 Supprimer": "🗑 Delete", "▣ Tout sélectionner": "▣ Select all", "✕ Désélectionner": "✕ Deselect", "▦ Pixelliser la page ou la sélection": "▦ Rasterize page or selection", "✏ Vectoriser la page ou la sélection": "✏ Vectorize page or selection", "📕 Lecteur PDF (documents ouverts)": "📕 PDF reader (open documents)", "Barre d'outils principale": "Main toolbar", "Barre des modes (Lire, Annoter, Atelier…)": "Modes bar (Read, Annotate, Workshop…)", "Onglets des documents": "Document tabs", "Barre de zoom (bas du lecteur)": "Zoom bar (bottom of reader)", "Atelier : colonne d'outils": "Workshop: tools column", "Atelier : barre d'options": "Workshop: options bar", "Atelier : panneau Calques / Propriétés / Réglages": "Workshop: Layers / Properties / Adjustments panel", "Atelier : bandeau des pages": "Workshop: pages strip", "Atelier : règles": "Workshop: rulers"});
+Object.assign(I18N_EX,{"✏ Modifier": "✏ Edit", "Modification de": "Editing", "ajoutez ou effacez des traits (gomme), ou retouchez-la avec les outils réalistes. Le mot de passe reste le même.": "add or erase strokes (eraser), or retouch it with the realistic tools. The password stays the same.", "Signature modifiée et chiffrée": "Signature edited and encrypted"});
+Object.assign(I18N_EX,{"Bureau (texte et tableau)": "Office (text and spreadsheet)", "🗂 Bureau : texte et tableau…": "🗂 Office: text and spreadsheet…"});
+Object.assign(I18N_EX,{"Mon écriture (modèle protégé)": "My handwriting (protected model)", "✒ Mon écriture (modèle protégé)…": "✒ My handwriting (protected model)…"});
 Object.assign(I18N_EX,{"Écrire au doigt": "Write with your finger", "✍ Écrire au doigt…": "✍ Write with your finger…", "✒ Outils réalistes (Écrire au doigt)": "✒ Realistic tools (Write with your finger)", "Signature reçue d'« Écrire au doigt » : vérifiez-la puis validez.": "Signature received from “Write with your finger”: check it, then confirm."});
 Object.assign(I18N_EX,{"🗄 Copies conservées…":"🗄 Kept copies…"});
 Object.assign(I18N_EX,{"🗂 Calques (ordre des images et objets)":"🗂 Layers (order of images and objects)"});
@@ -1946,7 +1955,7 @@ function sgStore(){try{localStorage.setItem(SG_KEYS,JSON.stringify(sigs));return
 const sgDate=t=>new Date(t).toLocaleDateString(LOC(),{day:'2-digit',month:'2-digit',year:'numeric'});
 let sgPickCb=null;
 function sgDrawList(){$('sgList').innerHTML=sigs.length?sigs.map((s,i)=>`<div class="sgi"><div class="sglock">🔒</div><div class="sgt"><b data-noi18n>${s.name.replace(/</g,'&lt;')}</b><span>${tr('Créée le')} ${sgDate(s.created)}${s.lockUntil>Date.now()?` · ${tr('bloquée quelques minutes (trop d\'essais)')}`:''}</span>
-  <div class="row">${sgPickCb?`<button class="btn pri" data-su="${i}">${tr('Utiliser')}</button>`:''}<button class="btn" data-sv="${i}">${tr('Voir')}</button><button class="btn" data-sp="${i}">${tr('Changer le mot de passe')}</button><button class="btn" data-sx="${i}">${tr('Exporter (chiffrée)')}</button><button class="btn warn" data-sd="${i}">${tr('Supprimer')}</button></div></div></div>`).join(''):`<p class="empty">${tr('Aucune signature. Touchez « + Nouvelle signature » pour en créer une.')}</p>`}
+  <div class="row">${sgPickCb?`<button class="btn pri" data-su="${i}">${tr('Utiliser')}</button>`:''}<button class="btn" data-sv="${i}">${tr('Voir')}</button><button class="btn" data-se="${i}">${tr('✏ Modifier')}</button><button class="btn" data-sp="${i}">${tr('Changer le mot de passe')}</button><button class="btn" data-sx="${i}">${tr('Exporter (chiffrée)')}</button><button class="btn warn" data-sd="${i}">${tr('Supprimer')}</button></div></div></div>`).join(''):`<p class="empty">${tr('Aucune signature. Touchez « + Nouvelle signature » pour en créer une.')}</p>`}
 function openBank(pickCb){sgPickCb=pickCb||null;$('sgBankT').textContent=tr(pickCb?'Choisissez une signature':'Banque de signatures');sgDrawList();say('sgMsg','');$('sgBank').hidden=false}
 $('sgBankBtn').onclick=()=>openBank();$('sgBankClose').onclick=()=>{$('sgBank').hidden=true;sgPickCb=null};
 /* demande de mot de passe */
@@ -1961,10 +1970,14 @@ async function sgUnlock(i){const s=sigs[i];if(s.lockUntil>Date.now()){say('sgMsg
 const sgImgOf=bytes=>new Promise((ok,ko)=>{const u=URL.createObjectURL(new Blob([bytes],{type:'image/png'})),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);ok(c)};im.onerror=ko;im.src=u});
 async function sgPwUnique(pw,skip){for(let i=0;i<sigs.length;i++){if(i===skip)continue;try{await sgUnseal(sigs[i].enc,pw);return false}catch(e){}}return true}
 function sgPwRule(pw,pw2){if(pw.length<6)return tr('Mot de passe trop court (6 caractères minimum).');if(pw!==pw2)return tr('Les deux mots de passe ne sont pas identiques.');return''}
-$('sgList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=+(d.su??d.sv??d.sp??d.sx??d.sd);const s=sigs[i];if(!s)return;
-  if(d.sx!=null){const blob=new Blob([JSON.stringify({tasso_signature:1,name:s.name,created:s.created,enc:s.enc})],{type:'application/json'});if(await save(slug(s.name)+'.tsig',blob,'sgMsg'))say('sgMsg',tr('Signature exportée, toujours chiffrée : sans son mot de passe, le fichier est inutilisable.'));return}
+$('sgList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=+(d.su??d.sv??d.sp??d.sx??d.sd??d.se);const s=sigs[i];if(!s)return;
+  if(d.sx!=null){const blob=new Blob([JSON.stringify({tasso_signature:1,name:s.name,created:s.created,enc:s.enc})],{type:'application/json'});if(await save(slug(s.name)+'.tsig',blob,'sgMsg','Signatures'))say('sgMsg',tr('Signature exportée, toujours chiffrée : sans son mot de passe, le fichier est inutilisable.'));return}
   if(d.sd!=null){const r=await sgUnlock(i);if(!r)return;if(!confirm(tr('Supprimer définitivement cette signature ?')))return;sigs.splice(i,1);sgStore();sgDrawList();say('sgMsg',tr('Signature supprimée.'));return}
   const r=await sgUnlock(i);if(!r)return;
+  if(d.se!=null){const dec=sigDecode(r.bytes);$('sgBank').hidden=true;sgOpenCap(dec.strokes?'draw':'img',null,false);sgEdit={i,pw:r.pw};$('sgName').value=s.name;$('sgSave').textContent=tr('✓ Enregistrer les modifications (même mot de passe)');$('sgKeep').closest('label').hidden=true;
+    if(dec.strokes){const t=$('sgCapTabs').querySelector('[data-c="draw"]');t&&t.click();const ar=dec.ar||.4,H=.4545,k=Math.min(.8,H*.8/ar),ox=(1-k)/2,oy=(H-ar*k)/2;sgStrokes=dec.strokes.map(st=>({c:st.c,w:st.w*k,pts:st.pts.map(q=>[ox+q[0]*k,oy+q[1]*k,q[2]])}));sgRedraw()}
+    else{const t=$('sgCapTabs').querySelector('[data-c="img"]');t&&t.click();sgImgSrc=await sgImgOf(dec.png);if($('sgRecol'))$('sgRecol').value='orig';sgImgPrev()}
+    say('sgCapMsg',tr('Modification de')+' « '+s.name+' » : '+tr('ajoutez ou effacez des traits (gomme), ou retouchez-la avec les outils réalistes. Le mot de passe reste le même.'));return}
   if(d.sv!=null){const c=await sgImgOf(sigDecode(r.bytes).png);say('sgMsg','');$('sgMsg').innerHTML=`<div class="sgview"><img src="${c.toDataURL()}" alt=""></div><span class="note">${tr('Aperçu : il disparaît quand vous fermez la banque.')}</span>`;return}
   if(d.sp!=null){const n1=await sgAsk(tr('Nouveau mot de passe'));if(n1==null)return;const n2=await sgAsk(tr('Confirmer le nouveau mot de passe'));if(n2==null)return;const err=sgPwRule(n1,n2);if(err){say('sgMsg',err);return}
     say('sgMsg',tr('Vérification…'));if(!(await sgPwUnique(n1,i))){say('sgMsg',tr('Ce mot de passe est déjà utilisé par une autre signature : choisissez-en un différent.'));return}s.enc=await sgSeal(r.bytes,n1);sgStore();say('sgMsg',tr('Mot de passe changé.'));return}
@@ -2003,13 +2016,19 @@ $('sgShow').onchange=()=>['sgPw1','sgPw2'].forEach(id=>$(id).type=$('sgShow').ch
 let sgCapCb=null;
 function sgKeepSync(){const k=$('sgKeep').checked;$('sgPwBox').hidden=!k;$('sgSave').textContent=tr(k?'🔒 Chiffrer et enregistrer dans la banque':(sgCapCb?'✓ Apposer cette signature (sans l\'enregistrer)':'✓ Utiliser cette signature sans l\'enregistrer'))}
 $('sgKeep').onchange=sgKeepSync;
-function sgOpenCap(mode,cb,keep){sgCapCb=cb||null;sgStrokes=[];sgImgSrc=null;['sgName','sgPw1','sgPw2'].forEach(id=>$(id).value='');say('sgCapMsg','');$('sgKeep').checked=keep!==false;sgKeepSync();$('sgCap').hidden=false;$('sgThick').oninput();$('sgThr').oninput();
+let sgEdit=null;
+function sgOpenCap(mode,cb,keep){sgCapCb=cb||null;sgEdit=null;$('sgKeep').closest('label').hidden=false;sgStrokes=[];sgImgSrc=null;['sgName','sgPw1','sgPw2'].forEach(id=>$(id).value='');say('sgCapMsg','');$('sgKeep').checked=keep!==false;sgKeepSync();$('sgCap').hidden=false;$('sgThick').oninput();$('sgThr').oninput();
   const b=$('sgCapTabs').querySelector(`[data-c="${mode||'draw'}"]`);b&&b.click();requestAnimationFrame(()=>{if(sgMode==='draw')sgPadSize()})}
 $('sgNew').onclick=()=>sgOpenCap('draw',sgPickCb?((img,name,dec)=>{const cb=sgPickCb;$('sgBank').hidden=true;sgPickCb=null;cb(img,name,dec)}):null);
 $('sgCapCancel').onclick=()=>{$('sgCap').hidden=true;sgStrokes=[];sgImgSrc=null;sgCapCb=null};
 addEventListener('resize',()=>{if(!$('sgCap').hidden&&sgMode==='draw')sgPadSize()});
 /* v80 : « Écrire au doigt » fondu dans le logiciel : module à part entière et outil de signature */
 function ecrireOpen(sig){let o=$('ecrOv');if(!o){o=document.createElement('div');o.id='ecrOv';o.style.cssText='position:fixed;inset:0;z-index:1000;background:#fff';o.innerHTML='<iframe id="ecrFr" title="Écrire au doigt" style="border:0;width:100%;height:100%;display:block"></iframe>';document.body.append(o)}o.hidden=false;$('ecrFr').src='ecrire.html'+(sig?'?sig=1':'')}
+function ecritureOpen(){let o=$('mecOv');if(!o){o=document.createElement('div');o.id='mecOv';o.style.cssText='position:fixed;inset:0;z-index:1000;background:#0f1a2b';o.innerHTML='<iframe id="mecFr" title="Mon écriture" style="border:0;width:100%;height:100%;display:block"></iframe>';document.body.append(o)}o.hidden=false;$('mecFr').src='ecriture.html'}
+function bureauOpen(){let o=$('burOv');if(!o){o=document.createElement('div');o.id='burOv';o.style.cssText='position:fixed;inset:0;z-index:1000;background:#e9edf3';o.innerHTML='<iframe id="burFr" title="Bureau" style="border:0;width:100%;height:100%;display:block"></iframe>';document.body.append(o)}o.hidden=false;$('burFr').src='bureau.html'}
+window.tassoBureauClose=()=>{const o=$('burOv');if(o){o.hidden=true;$('burFr').src='about:blank'}};
+window.openBank=openBank;window.tassoBankFrom=cb=>{['sgBank','sgAskS','sgCap'].forEach(id=>{const e=$(id);if(e)e.style.zIndex=1100});openBank(cb)};
+window.tassoEcritureClose=()=>{const o=$('mecOv');if(o){o.hidden=true;$('mecFr').src='about:blank'}};
 window.tassoEcrireClose=()=>{const o=$('ecrOv');if(o){o.hidden=true;$('ecrFr').src='about:blank'}};
 window.tassoEcrireDone=async b=>{tassoEcrireClose();try{if($('sgCap').hidden)sgOpenCap('img',null,true);const c=await loadImg(new File([b],'signature.png',{type:'image/png'}),1600);const t=$('sgCapTabs').querySelector('[data-c="img"]');t&&t.click();sgImgSrc=c;if($('sgRecol'))$('sgRecol').value='orig';sgImgPrev();say('sgCapMsg',tr('Signature reçue d\'« Écrire au doigt » : vérifiez-la puis validez.'))}catch(e){say('sgCapMsg',tr('Image illisible.'))}};
 $('sgEcr').onclick=()=>ecrireOpen(true);
@@ -2021,6 +2040,8 @@ $('sgSave').onclick=async()=>{let out,vec=null;if(sgMode==='draw'){if(!sgStrokes
   const keep=$('sgKeep').checked,name=$('sgName').value.trim()||(keep?'':tr('Signature')),pw=$('sgPw1').value,err=!name?tr('Donnez un nom à la signature.'):keep?sgPwRule(pw,$('sgPw2').value):'';if(err){say('sgCapMsg',err);return}
   if(!vec&&out.width>1000){const k=1000/out.width,c=document.createElement('canvas');c.width=1000;c.height=Math.round(out.height*k);c.getContext('2d').drawImage(out,0,0,c.width,c.height);out=c}
   const rawPng=new Uint8Array(await (await new Promise(r=>out.toBlob(r,'image/png'))).arrayBuffer());
+  if(sgEdit){const E=sgEdit,S2=sigs[E.i];sgEdit=null;if(S2){say('sgCapMsg',tr('Chiffrement…'));const payload=vec?new TextEncoder().encode(JSON.stringify({v:2,png:b64e(rawPng),strokes:vec.strokes,ar:vec.ar})):rawPng;S2.enc=await sgSeal(payload,E.pw);S2.name=name||S2.name;S2.tries=0;sgStore();sgDrawList();say('sgMsg',tr('Signature modifiée et chiffrée')+' : '+S2.name+'.')}
+    $('sgCap').hidden=true;sgStrokes=[];sgImgSrc=null;sgCapCb=null;$('sgBank').hidden=false;return}
   if(keep){say('sgCapMsg',tr('Vérification que le mot de passe n\'est pas déjà utilisé…'));if(!(await sgPwUnique(pw))){say('sgCapMsg',tr('Ce mot de passe est déjà utilisé par une autre signature : choisissez-en un différent.'));return}
     say('sgCapMsg',tr('Chiffrement…'));const payload=vec?new TextEncoder().encode(JSON.stringify({v:2,png:b64e(rawPng),strokes:vec.strokes,ar:vec.ar})):rawPng;
     sigs.push({id:Date.now(),name,created:Date.now(),enc:await sgSeal(payload,pw),tries:0});if(!sgStore()){sigs.pop();return}sgDrawList();say('sgMsg',`${tr('Signature enregistrée et chiffrée')} : ${name}.`)}
@@ -2591,8 +2612,8 @@ function shOffer(name,data){try{const f=shFile(name,data),now=Date.now();
   $('shPdf').hidden=!/\.pdf$/i.test(name);const n=shBatch.length;$('shTxt').textContent='✓ '+(n>1?n+' '+tr('fichiers enregistrés'):tr('Enregistré')+' : '+name);
   $('shGo').textContent='📤 '+tr('Partager')+(n>1?' ('+n+')':'');
   $('shGo').hidden=!canSh;bar.classList.add('on');clearTimeout(shHide);shHide=setTimeout(()=>bar.classList.remove('on'),15000)}catch(e){console.warn(e)}}
-async function save(filename,data,msgId){
-  if(!dl&&window.TSAVE){const r=await TSAVE.save(data,filename);if(r===true){shOffer(filename,data);return true}if(r===false){say(msgId,'Enregistrement annulé.');return false}}
+async function save(filename,data,msgId,sub){
+  if(!dl&&window.TSAVE){const r=await TSAVE.save(data,filename,undefined,false,sub);if(r===true){shOffer(filename,data);return true}if(r===false){say(msgId,'Enregistrement annulé.');return false}}
   if(!dl){try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);shOffer(filename,data);return true}catch(e){say(msgId,'Enregistrement impossible dans cette vue.');return false}}
   try{await dl.save({filename,data});shOffer(filename,data);return true}catch(e){if(e&&e.code==='declined')say(msgId,'Enregistrement annulé.');else say(msgId,'Impossible d\'enregistrer ('+(e&&e.code||'erreur')+').');return false}}
 $('pdfBtn').onclick=async()=>{let opt={};if($('pdfLock').checked){const pw=$('pdfPw').value;if(pw!==$('pdfPw2').value){say('docMsg',tr('Les deux mots de passe du PDF ne sont pas identiques.'));return}if(!pdfPwOk(pw)){say('docMsg',tr('Mot de passe du PDF : 4 à 32 caractères, lettres sans signes spéciaux (les accents courants sont acceptés).'));return}opt={pw,owner:pw}}
@@ -3318,7 +3339,9 @@ const HM_TOOLS=[
  ['mt','Montage recto verso','#fdba74','#ea580c','t:IRCC'],
  ['ret','Retouche photo','#f472b6','#be185d','t:IMG'],
  ['qr','QR / codes-barres','#64748b','#13233a','t:QR'],
+ ['bur','Bureau (texte et tableau)','#3b82f6','#1e3a8a','t:W|X'],
  ['ecr','Écrire au doigt','#fbbf24','#b45309','t:✍'],
+ ['mecr','Mon écriture (modèle protégé)','#a78bfa','#4c1d95','t:Aa'],
  ['sg','Banque de signatures','#a78bfa','#4c1d95','g:sigbank'],
  ['tpdf',"Lire et modifier un PDF",'#f2c230','#0f2a4a','t:PDF+'],
  ['ia','Assistant IA (texte, dessin, fond)','#38bdf8','#6d28d9','t:IA'],
@@ -3340,7 +3363,9 @@ async function tsWhere(){if(!window.TSAVE)return;const l=await TSAVE.label();doc
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tsave]');if(b&&window.TSAVE){e.preventDefault();TSAVE.settings().then(tsWhere)}});
 setTimeout(tsWhere,300);
 function hmGo(k){
+  if(k==='bur'){bureauOpen();return}
   if(k==='ecr'){ecrireOpen(false);return}
+  if(k==='mecr'){ecritureOpen();return}
   if(k==='tsave'){window.TSAVE&&TSAVE.settings().then(tsWhere);return}
   if(k==='tcopies'){window.TSAVE&&TSAVE.copies();return}
   if(k.startsWith('win:')){winToggle(k.slice(4));return}
@@ -3407,7 +3432,7 @@ const MB_MENUS={
  edit:[['ret','🎨 Retouche photo'],['sign','✍ Signer un PDF'],['sf','🖨 Effet document scanné'],['rz','🗜 Réduire la taille d\'un fichier'],['lock','🔒 Protéger un PDF par mot de passe']],
  win:[],
  view:[['home','🏠 Accueil'],['density:normal','🔍 Affichage normal'],['density:compact','🔎 Affichage compact (éléments plus petits)'],['density:mini','🔬 Affichage très compact (plus fin encore)'],['-'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
- tools:[['ecr','✍ Écrire au doigt…'],['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Doc sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['tsave','📁 Emplacement des fichiers…'],['tcopies','🗄 Copies conservées…'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF']],
+ tools:[['bur','🗂 Bureau : texte et tableau…'],['ecr','✍ Écrire au doigt…'],['mecr','✒ Mon écriture (modèle protégé)…'],['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Doc sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['tsave','📁 Emplacement des fichiers…'],['tcopies','🗄 Copies conservées…'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF']],
  pdf:[['pdf:open','📂 Ouvrir un PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['pdf:zone','🔎 Zoom sur une zone (tracer un rectangle)'],['pdf:print','🖨 Imprimer avec aperçu'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['pdf:stamp','🔵 Insérer un cachet (Atelier)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
  help:[['about','ⓘ À propos (qui a fait quoi)'],['ver','🔎 Version installée']]};
 function mbClose(){$('mbDrop').hidden=true;document.querySelectorAll('#menubar [data-mb]').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -3491,7 +3516,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v80)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v81)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>

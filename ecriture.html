@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon écriture — TASSO' DOC/SCAN manager</title>
+<!-- Module « Mon écriture » : modélisation de l'écriture manuscrite de l'utilisateur.
+     Conçu, vérifié et approuvé par NKENLIFACK Florent TASSO' NDOMBOU ; code écrit par Claude (Anthropic).
+     Tout reste sur l'appareil : modèles chiffrés (AES-GCM, clé dérivée du mot de passe par PBKDF2). -->
+<style>
+:root{--bg:#0f1a2b;--pan:#16233a;--pan2:#1e2e4a;--fg:#eef3fb;--mut:#9fb0c8;--acc:#f2c230;--ok:#22c55e;--bad:#ef4444;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--pan);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header b{font-size:17px;flex:1}header small{color:var(--mut)}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 13px;background:var(--pan2);color:var(--fg);cursor:pointer;min-height:40px}
+button.pri{background:var(--acc);color:#16233a;font-weight:700}button.bad{background:#5a1d24}button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;background:#0b1424;color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:9px}
+main{padding:12px;max-width:980px;margin:0 auto}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
+.card h3{margin:0 0 8px;font-size:16px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.sec{background:var(--pan2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.sec .st{font-size:13px;color:var(--mut)}.sec .st b{color:var(--fg)}
+.note{color:var(--mut);font-size:13px;margin:4px 0}
+.hidden{display:none!important}
+#stage{position:relative;overflow:auto;background:#fff;border-radius:10px;max-height:60vh;touch-action:pan-x pan-y}
+#stage canvas{display:block;max-width:none}
+.lbl{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+#out{border-radius:10px;display:block;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{background:#0b1424;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}
+.chip.ok{border-color:var(--ok)}.chip.miss{border-color:var(--bad);color:#fca5a5}
+.modal{position:fixed;inset:0;background:rgba(3,8,18,.7);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal>div{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:430px;width:100%}
+#pad{background:#fff;border-radius:10px;touch-action:none;width:100%;display:block}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0b1424;border:1px solid var(--acc);padding:9px 14px;border-radius:10px;z-index:30;max-width:92vw}
+</style>
+</head>
+<body>
+<header><b>✒ Mon écriture</b><small id="lockSt"></small><button id="bLock" class="hidden">🔒 Verrouiller</button><button id="bClose">✕ Fermer</button></header>
+<main id="app"></main>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), app = $('#app');
+const h = (t, a, ...k) => { const e = document.createElement(t); if (a) for (const [n, v] of Object.entries(a)) { if (n.startsWith('on')) e[n] = v; else if (n === 'html') e.innerHTML = v; else if (v != null && v !== false) e.setAttribute(n, v === true ? '' : v); } k.flat().forEach(c => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+function toast(t, ms) { const d = h('div', { class: 'toast' }, t); document.body.append(d); setTimeout(() => d.remove(), ms || 3500); }
+const EMB = window.parent !== window;
+
+/* ---------------- sections du modèle (chacune protégée par son propre mot de passe) ---------------- */
+const SECTIONS = [
+  { id: 'chiffres', label: 'Chiffres', words: ['0123456789'], hint: 'Les dix chiffres, sans espace.' },
+  { id: 'minuscules', label: 'Lettres minuscules', words: ['portez', 'vieux', 'whisky', 'juge', 'blond', 'qui', 'fume', 'ca'], hint: 'Ces mots contiennent toutes les lettres de a à z.' },
+  { id: 'majuscules', label: 'Lettres majuscules', words: ['PORTEZ', 'VIEUX', 'WHISKY', 'JUGE', 'BLOND', 'QUI', 'FUME', 'CA'], hint: 'Les mêmes mots, en capitales.' },
+  { id: 'signes', label: 'Accents et signes', words: ['élève', 'àçù', 'îêôû', '/-.,:°'], hint: 'Accents, cédille et signes courants.' },
+  { id: 'mots', label: 'Mots et paraphes', words: [], hint: 'Vos paraphes, initiales ou mentions (« Lu et approuvé »…), gardés entiers.' }
+];
+const DESC = new Set('gjpqyç,;'.split(''));
+
+/* ---------------- stockage chiffré ---------------- */
+function db() { return new Promise((res, rej) => { const r = indexedDB.open('tasso-ecriture', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kv(op, k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', op === 'get' || op === 'all' ? 'readonly' : 'readwrite'), s = t.objectStore('kv'); const r = op === 'get' ? s.get(k) : op === 'del' ? s.delete(k) : op === 'all' ? s.getAll() : s.put(v, k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = u => { let s = ''; u = new Uint8Array(u); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function keyFrom(pw, salt) { const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function seal(obj, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), k = await keyFrom(pw, salt); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify(obj))); return { salt: b64(salt), iv: b64(iv), ct: b64(ct) }; }
+async function unseal(box, pw) { const k = await keyFrom(pw, unb64(box.salt)); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, k, unb64(box.ct)); return JSON.parse(dec.decode(pt)); }
+
+/* état de la session (perdu à la fermeture) */
+let unlocked = false, MPW = null; const OPEN = {}; /* id -> { pw, data:{glyphs:{c:[g]}, words:{w:[g]}} } */
+
+/* ---------------- fenêtres ---------------- */
+function modal(title, body, buttons) {
+  return new Promise(res => {
+    const w = h('div', { class: 'modal' }), box = h('div', null, h('h3', { style: 'margin:0 0 10px' }, title), body, h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:12px' }, buttons.map(b => h('button', { class: b.cls || '', onclick: () => { const v = typeof b.value === 'function' ? b.value() : b.value; if (v === undefined) return; w.remove(); res(v); } }, b.label))));
+    w.append(box); document.body.append(w); const i = box.querySelector('input'); i && setTimeout(() => i.focus(), 50);
+  });
+}
+async function askNewPw(title, why) {
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '6 caractères minimum' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Confirmer' }), m = h('p', { class: 'note' }, why || '');
+  return modal(title, h('div', { style: 'display:grid;gap:8px' }, m, p1, p2), [{ label: 'Annuler', value: null }, { label: 'Valider', cls: 'pri', value: () => { if (p1.value.length < 6) { m.textContent = 'Au moins 6 caractères.'; return; } if (p1.value !== p2.value) { m.textContent = 'Les deux mots de passe sont différents.'; return; } return p1.value; } }]);
+}
+async function askPw(title, why) { const p = h('input', { type: 'password', autocomplete: 'current-password' }); p.onkeydown = e => { if (e.key === 'Enter') e.target.closest('.modal').querySelector('button.pri').click(); }; return modal(title, h('div', { style: 'display:grid;gap:8px' }, h('p', { class: 'note' }, why || ''), p), [{ label: 'Annuler', value: null }, { label: 'Ouvrir', cls: 'pri', value: () => p.value }]); }
+
+/* ---------------- accès au module ---------------- */
+async function gate() {
+  app.innerHTML = '';
+  const master = await kv('get', 'master');
+  if (!master) {
+    app.append(h('div', { class: 'card' }, h('h3', null, 'Protéger le module'), h('p', null, 'Ce module garde le modèle de VOTRE écriture. Choisissez d\'abord le mot de passe qui en ouvrira l\'accès. Chaque section (chiffres, lettres…) aura ensuite son propre mot de passe, comme les signatures.'),
+      h('p', { class: 'note' }, 'N\'utilisez ce module que pour votre propre écriture. Les mots à recopier sont imposés et doivent être écrits trois fois, pour qu\'on ne puisse pas modéliser l\'écriture de quelqu\'un à partir d\'un texte existant.'),
+      h('button', { class: 'pri', onclick: async () => { const pw = await askNewPw('Mot de passe du module'); if (!pw) return; await kv('put', 'master', await seal({ ok: 'tasso' }, pw)); unlocked = true; MPW = pw; home(); } }, 'Choisir le mot de passe')));
+    return;
+  }
+  app.append(h('div', { class: 'card' }, h('h3', null, '🔒 Module verrouillé'), h('p', null, 'Entrez le mot de passe du module.'),
+    h('div', { class: 'row' }, h('button', { class: 'pri', onclick: unlock }, 'Déverrouiller'), h('button', { class: 'bad', onclick: resetAll }, 'Mot de passe oublié…'))));
+  async function unlock() { const pw = await askPw('Mot de passe du module'); if (pw == null) return; try { await unseal(master, pw); unlocked = true; MPW = pw; home(); } catch (e) { toast('Mot de passe incorrect'); } }
+}
+async function resetAll() {
+  const ok = await modal('Tout effacer ?', h('p', null, 'Sans le mot de passe, le modèle ne peut pas être récupéré. Vous pouvez tout effacer et recommencer : toutes les sections seront supprimées définitivement.'), [{ label: 'Annuler', value: false }, { label: 'Tout effacer', cls: 'bad', value: true }]);
+  if (!ok) return; const d = await db(); await new Promise(r => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = r; }); toast('Module remis à zéro'); gate();
+}
+$('#bClose').onclick = () => { if (EMB && parent.tassoEcritureClose) parent.tassoEcritureClose(); else history.back(); };
+$('#bLock').onclick = () => { unlocked = false; MPW = null; for (const k in OPEN) delete OPEN[k]; gate(); setSt(); };
+function setSt() { $('#bLock').classList.toggle('hidden', !unlocked); $('#lockSt').textContent = unlocked ? '🔓 ouvert' : ''; }
+
+/* ---------------- accueil ---------------- */
+async function home() {
+  setSt(); app.innerHTML = '';
+  const secs = h('div', { class: 'secs' });
+  for (const S of SECTIONS) {
+    const box = await kv('get', 'sec:' + S.id), op = OPEN[S.id];
+    const n = op ? Object.keys(op.data.glyphs).length + Object.keys(op.data.words).length : null;
+    secs.append(h('div', { class: 'sec' }, h('b', null, S.label), h('div', { class: 'st' }, !box ? 'Pas encore créée' : op ? h('span', null, '🔓 ouverte · ', h('b', null, n + ' signe(s)')) : '🔒 protégée'), h('div', { class: 'note' }, S.hint),
+      h('div', { class: 'row' },
+        box && !op ? h('button', { onclick: () => openSec(S) }, '🔓 Ouvrir') : null,
+        h('button', { class: box ? '' : 'pri', onclick: () => capture(S) }, box ? '➕ Compléter' : '✍ Créer'),
+        op ? h('button', { onclick: () => review(S) }, '👁 Voir') : null,
+        box ? h('button', { class: 'bad', onclick: () => delSec(S) }, '🗑') : null)));
+  }
+  app.append(h('div', { class: 'card' }, h('h3', null, 'Votre modèle d\'écriture'), h('p', { class: 'note' }, 'Ouvrez les sections dont vous avez besoin (chacune a son mot de passe), puis écrivez votre texte plus bas.'), secs));
+  const W = writer(); app.append(await library(t => { W.querySelector('textarea').value = t; W.querySelector('textarea').dispatchEvent(new Event('input')); W.scrollIntoView({ behavior: 'smooth' }); }), W);
+}
+async function openSec(S) {
+  const box = await kv('get', 'sec:' + S.id); if (!box) return false;
+  const pw = await askPw('Ouvrir « ' + S.label + ' »', 'Mot de passe de cette section.'); if (pw == null) return false;
+  try { OPEN[S.id] = { pw, data: await unseal(box, pw) }; home(); return true; } catch (e) { toast('Mot de passe incorrect'); return false; }
+}
+async function delSec(S) {
+  const ok = await modal('Supprimer « ' + S.label + ' » ?', h('p', null, 'Les signes de cette section seront effacés définitivement.'), [{ label: 'Annuler', value: false }, { label: 'Supprimer', cls: 'bad', value: true }]);
+  if (!ok) return; await kv('del', 'sec:' + S.id); delete OPEN[S.id]; home();
+}
+
+/* ---------------- capture : mots imposés, écrits trois fois ---------------- */
+let CAP = null; /* { S, words, img (canvas), boxes, lines, thr, rot } */
+async function capture(S) {
+  let words = S.words.slice();
+  if (S.id === 'mots') {
+    const inp = h('input', { placeholder: 'Ex. : NFTN ou Lu et approuvé' });
+    const w = await modal('Mot ou paraphe à modéliser', h('div', { style: 'display:grid;gap:8px' }, h('p', { class: 'note' }, 'Écrivez-le trois fois, l\'un sous l\'autre.'), inp), [{ label: 'Annuler', value: null }, { label: 'Continuer', cls: 'pri', value: () => inp.value.trim() || undefined }]);
+    if (!w) return; words = [w];
+  }
+  CAP = { S, words, wi: 0, thr: 72, rot: 0 };
+  step();
+}
+function expected() { const w = CAP.words[CAP.wi]; return [w, w, w]; }
+function step() {
+  const S = CAP.S, w = CAP.words[CAP.wi]; app.innerHTML = '';
+  const fileCam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'hidden', onchange: e => { const f = e.target.files[0]; e.target.value = ''; f && loadPhoto(f); } });
+  const fileImp = h('input', { type: 'file', accept: 'image/*', class: 'hidden', onchange: e => { const f = e.target.files[0]; e.target.value = ''; f && loadPhoto(f); } });
+  app.append(h('div', { class: 'card' },
+    h('h3', null, S.label + ' — mot ' + (CAP.wi + 1) + ' / ' + CAP.words.length),
+    h('p', null, 'Sur une feuille blanche, écrivez trois fois, l\'un sous l\'autre :'),
+    h('div', { style: 'font:700 28px/1.3 Georgia,serif;background:#fff;color:#16233a;border-radius:10px;padding:8px 14px;display:inline-block;letter-spacing:4px' }, w),
+    h('p', { class: 'note' }, 'Écrivez comme d\'habitude, sans relier les lettres si possible (sinon vous pourrez les séparer). Photographiez de près, bien éclairé, sans ombre.'),
+    h('div', { class: 'row' }, h('button', { class: 'pri', onclick: () => fileCam.click() }, '📷 Photographier la feuille'), h('button', { onclick: () => fileImp.click() }, '🖼 Choisir une photo'), h('button', { onclick: padStep }, '✍ Écrire à l\'écran'), h('button', { onclick: () => skip() }, 'Passer ce mot'), h('button', { onclick: home }, 'Retour')),
+    fileCam, fileImp));
+}
+function skip() { if (++CAP.wi >= CAP.words.length) return finishSec(); step(); }
+function padStep() {
+  app.innerHTML = '';
+  const w = CAP.words[CAP.wi], cv = h('canvas', { id: 'pad' }), x = cv.getContext('2d');
+  const card = h('div', { class: 'card' }, h('h3', null, 'Écrivez trois fois « ' + w + ' », l\'un sous l\'autre'), cv,
+    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { onclick: () => { strokes.length = 0; redraw(); } }, 'Effacer'), h('button', { onclick: () => { strokes.pop(); redraw(); } }, '↶ Annuler le trait'), h('button', { class: 'pri', onclick: () => { analyse(cv); } }, 'Analyser'), h('button', { onclick: step }, 'Retour')));
+  app.append(card);
+  const W = Math.min(940, card.clientWidth - 24); cv.width = W * 2; cv.height = Math.round(W * 0.9) * 2; cv.style.height = Math.round(W * 0.9) + 'px';
+  const strokes = []; let cur = null;
+  function redraw() { x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.strokeStyle = '#dbe3ef'; x.lineWidth = 2; for (let i = 1; i < 3; i++) { const y = cv.height * i / 3; x.beginPath(); x.moveTo(0, y); x.lineTo(cv.width, y); x.stroke(); } x.strokeStyle = '#13235a'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = 7; strokes.forEach(s => { x.beginPath(); s.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (s.length === 1) x.lineTo(s[0][0] + .1, s[0][1]); x.stroke(); }); }
+  const P = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); cur = [P(e)]; strokes.push(cur); redraw(); };
+  cv.onpointermove = e => { if (!cur) return; cur.push(P(e)); redraw(); };
+  cv.onpointerup = cv.onpointercancel = () => cur = null;
+  redraw();
+}
+async function loadPhoto(f) {
+  const bm = await createImageBitmap(f); const k = Math.min(1, 2200 / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  CAP.src = c; CAP.rot = 0; analyse(c);
+}
+function rotated(c, r) { if (!r) return c; const o = document.createElement('canvas'), q = r % 2; o.width = q ? c.height : c.width; o.height = q ? c.width : c.height; const x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); x.rotate(r * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2); return o; }
+
+/* ---- analyse de l'image : fond égalisé, encre, signes, lignes ---- */
+function analyse(src) {
+  CAP.src = src;
+  const c = rotated(src, CAP.rot), W = c.width, H = c.height, x = c.getContext('2d', { willReadFrequently: true });
+  const id = x.getImageData(0, 0, W, H).data;
+  /* fond : image très réduite et floutée, puis agrandie */
+  const s = document.createElement('canvas'), sw = Math.max(8, W >> 4), sh = Math.max(8, H >> 4); s.width = sw; s.height = sh;
+  const sx = s.getContext('2d', { willReadFrequently: true }); sx.filter = 'blur(3px)'; sx.drawImage(c, 0, 0, sw, sh); sx.filter = 'none';
+  const bgc = document.createElement('canvas'); bgc.width = W; bgc.height = H; const bx = bgc.getContext('2d', { willReadFrequently: true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(s, 0, 0, W, H);
+  const bg = bx.getImageData(0, 0, W, H).data, thr = CAP.thr / 100;
+  const ink = new Uint8Array(W * H), dark = new Float32Array(W * H);
+  for (let i = 0, p = 0; p < W * H; p++, i += 4) { const g = id[i] * .3 + id[i + 1] * .59 + id[i + 2] * .11, b = Math.max(40, bg[i] * .3 + bg[i + 1] * .59 + bg[i + 2] * .11), r = g / b; dark[p] = Math.max(0, Math.min(1, (1 - r) / (1 - thr * .6))); if (r < thr) ink[p] = 1; }
+  /* composantes connexes */
+  const lab = new Int32Array(W * H), comps = [], st = new Int32Array(W * H);
+  let n = 0;
+  for (let p = 0; p < W * H; p++) {
+    if (!ink[p] || lab[p]) continue; n++; let top = 0; st[top++] = p; lab[p] = n; let x0 = W, y0 = H, x1 = 0, y1 = 0, a = 0;
+    while (top) { const q = st[--top], qx = q % W, qy = (q / W) | 0; a++; if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const r = ny * W + nx; if (ink[r] && !lab[r]) { lab[r] = n; st[top++] = r; } } }
+    comps.push({ id: n, x0, y0, x1, y1, a });
+  }
+  const minA = Math.max(12, W * H * 0.000012);
+  let cs = comps.filter(o => { const w = o.x1 - o.x0 + 1, hh = o.y1 - o.y0 + 1; if (o.a < minA) return false; if ((w > W * .35 && hh < w / 12) || (hh > H * .35 && w < hh / 12)) return false; /* traits du cadre ou de la feuille */ if (w > W * .9 || hh > H * .9) return false; return true; });
+  /* regroupe points, accents et morceaux d'un même signe (chevauchement horizontal, proches verticalement) */
+  const medH = median(cs.map(o => o.y1 - o.y0 + 1)) || 20;
+  cs.forEach(o => o.ids = [o.id]);
+  let merged = true;
+  while (merged) { merged = false;
+    for (let i = 0; i < cs.length && !merged; i++) for (let j = i + 1; j < cs.length && !merged; j++) {
+      const A = cs[i], B = cs[j], ov = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0), mw = Math.min(A.x1 - A.x0, B.x1 - B.x0) + 1;
+      const gap = Math.max(A.y0, B.y0) - Math.min(A.y1, B.y1), small = Math.min(A.y1 - A.y0, B.y1 - B.y0) + 1 < medH * .45;
+      if (ov > mw * .45 && gap < medH * .9 && (small || gap < 0)) { A.x0 = Math.min(A.x0, B.x0); A.y0 = Math.min(A.y0, B.y0); A.x1 = Math.max(A.x1, B.x1); A.y1 = Math.max(A.y1, B.y1); A.a += B.a; A.ids = A.ids.concat(B.ids); cs.splice(j, 1); merged = true; }
+    } }
+  /* lignes */
+  cs.sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+  const lines = [];
+  cs.forEach(o => { const cy = (o.y0 + o.y1) / 2, L = lines.find(l => Math.abs(l.cy - cy) < medH * .75); if (L) { L.items.push(o); L.cy = median(L.items.map(q => (q.y0 + q.y1) / 2)); } else lines.push({ cy, items: [o] }); });
+  lines.sort((a, b) => a.cy - b.cy); lines.forEach(l => l.items.sort((a, b) => a.x0 - b.x0));
+  CAP.c = c; CAP.W = W; CAP.H = H; CAP.lab = lab; CAP.dark = dark; CAP.rgb = id; CAP.lines = lines.filter(l => l.items.length); CAP.medH = medH;
+  assign(); showAssign();
+}
+const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+function chars(w) { return [...w].filter(ch => ch !== ' '); }
+/* associe chaque ligne attendue (le mot, trois fois) aux signes trouvés */
+function assign() {
+  const exp = expected(), whole = CAP.S.id === 'mots';
+  CAP.lines.forEach((L, i) => { L.word = exp[i] || null; L.ok = false; L.items.forEach(o => o.ch = null);
+    if (!L.word) return;
+    if (whole) { L.ok = true; return; }
+    const cc = chars(L.word); if (cc.length === L.items.length) { L.items.forEach((o, k) => o.ch = cc[k]); L.ok = true; } });
+}
+let tool = 'none';
+function showAssign() {
+  app.innerHTML = '';
+  const exp = expected(), whole = CAP.S.id === 'mots';
+  const okN = CAP.lines.filter(l => l.ok).length;
+  const st = h('div', { id: 'stage' }), cv = h('canvas'); st.append(cv);
+  const thr = h('input', { type: 'range', min: 40, max: 92, value: CAP.thr, oninput: e => { CAP.thr = +e.target.value; }, onchange: () => analyse(CAP.src) });
+  const tl = (k, l) => h('button', { class: tool === k ? 'pri' : '', onclick: () => { tool = tool === k ? 'none' : k; showAssign(); } }, l);
+  app.append(h('div', { class: 'card' },
+    h('h3', null, '« ' + CAP.words[CAP.wi] + ' » : ' + okN + ' / 3 ligne(s) reconnue(s)'),
+    h('p', { class: 'note' }, CAP.lines.length === 3 ? (okN === 3 ? 'Tout est reconnu : vérifiez les lettres affichées sur chaque signe, puis enregistrez.' : 'Sur les lignes en rouge, le nombre de signes ne correspond pas : séparez les lettres reliées (✂) ou réunissez les morceaux d\'une même lettre (🔗), ou ignorez les taches (🚫).') : 'Le logiciel trouve ' + CAP.lines.length + ' ligne(s) au lieu de 3 : réglez la sensibilité, tournez la photo, ou recommencez.'),
+    h('div', { class: 'row' }, h('label', { class: 'lbl', style: 'flex:1;min-width:200px' }, 'Sensibilité de l\'encre', thr), h('button', { onclick: () => { CAP.rot = (CAP.rot + 3) % 4; analyse(CAP.src); } }, '⟲'), h('button', { onclick: () => { CAP.rot = (CAP.rot + 1) % 4; analyse(CAP.src); } }, '⟳'),
+      whole ? null : tl('cut', '✂ Séparer'), whole ? null : tl('join', '🔗 Réunir'), whole ? null : tl('skip', '🚫 Ignorer')),
+    st,
+    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri', disabled: !okN, onclick: keep }, '✓ Garder ' + (okN === 3 ? 'les 3 lignes' : okN + ' ligne(s)')), h('button', { onclick: step }, 'Reprendre la photo'), h('button', { onclick: home }, 'Annuler'))));
+  const k = Math.min(1, (st.clientWidth || 900) / CAP.W); cv.width = CAP.W; cv.height = CAP.H; cv.style.width = CAP.W * k + 'px';
+  const x = cv.getContext('2d'); x.drawImage(CAP.c, 0, 0); x.lineWidth = Math.max(2, CAP.W / 500); x.font = 'bold ' + Math.max(14, CAP.medH * .5) + 'px system-ui';
+  CAP.lines.forEach((L, i) => { L.items.forEach(o => { x.strokeStyle = o.skip ? '#999' : L.ok ? '#16a34a' : '#dc2626'; x.strokeRect(o.x0 - 2, o.y0 - 2, o.x1 - o.x0 + 5, o.y1 - o.y0 + 5); if (o.ch) { x.fillStyle = '#16a34a'; x.fillText(o.ch, o.x0, o.y0 - 6); } });
+    x.fillStyle = L.ok ? '#16a34a' : '#dc2626'; x.fillText((i + 1) + (L.word ? ' · ' + L.word : ' · (en trop)'), 4, L.items[0].y1 + CAP.medH * .7); });
+  cv.onclick = e => { if (tool === 'none') return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k; edit(px, py); };
+}
+function edit(px, py) {
+  for (const L of CAP.lines) { const i = L.items.findIndex(o => px >= o.x0 - 6 && px <= o.x1 + 6 && py >= o.y0 - 6 && py <= o.y1 + 6); if (i < 0) continue; const o = L.items[i];
+    if (tool === 'skip') { L.items.splice(i, 1); }
+    else if (tool === 'join' && L.items[i + 1]) { const B = L.items[i + 1]; o.x1 = Math.max(o.x1, B.x1); o.y0 = Math.min(o.y0, B.y0); o.y1 = Math.max(o.y1, B.y1); o.ids = o.ids.concat(B.ids); L.items.splice(i + 1, 1); }
+    else if (tool === 'cut' && px > o.x0 + 3 && px < o.x1 - 3) { const cut = Math.round(px), A = { ...o, x1: cut, cut: [o.cut ? o.cut[0] : o.x0, cut] }, B = { ...o, x0: cut + 1, cut: [cut + 1, o.cut ? o.cut[1] : o.x1] }; fit(A); fit(B); L.items.splice(i, 1, A, B); }
+    assignLine(L); showAssign(); return; }
+}
+function fit(o) { const ids = new Set(o.ids); let y0 = CAP.H, y1 = 0; for (let y = o.y0; y <= o.y1; y++) for (let x = o.x0; x <= o.x1; x++) if (ids.has(CAP.lab[y * CAP.W + x])) { if (y < y0) y0 = y; if (y > y1) y1 = y; } if (y1 >= y0) { o.y0 = y0; o.y1 = y1; } }
+function assignLine(L) { if (!L.word) return; const cc = chars(L.word); L.items.forEach(o => o.ch = null); L.ok = cc.length === L.items.length; if (L.ok) L.items.forEach((o, k) => o.ch = cc[k]); }
+
+/* ---- extraction : chaque signe devient une image transparente avec sa place sur la ligne ---- */
+function glyphOf(o, unit, base, x0, x1) {
+  x0 = x0 == null ? o.x0 : x0; x1 = x1 == null ? o.x1 : x1;
+  const ids = new Set(o.ids), w = x1 - x0 + 1, hh = o.y1 - o.y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const x = c.getContext('2d'), im = x.createImageData(w, hh), W = CAP.W;
+  let rs = 0, gs = 0, bs = 0, ns = 0;
+  for (let y = 0; y < hh; y++) for (let xx = 0; xx < w; xx++) { const p = (o.y0 + y) * W + x0 + xx; if (!ids.has(CAP.lab[p]) && CAP.dark[p] < .35) continue; const d = CAP.dark[p]; if (d <= 0) continue; const q = (y * w + xx) * 4; im.data[q] = CAP.rgb[p * 4]; im.data[q + 1] = CAP.rgb[p * 4 + 1]; im.data[q + 2] = CAP.rgb[p * 4 + 2]; im.data[q + 3] = Math.round(255 * Math.min(1, d * 1.15)); if (d > .6) { rs += CAP.rgb[p * 4]; gs += CAP.rgb[p * 4 + 1]; bs += CAP.rgb[p * 4 + 2]; ns++; } }
+  x.putImageData(im, 0, 0);
+  return { png: c.toDataURL('image/png'), top: (o.y0 - base) / unit, h: hh / unit, w: w / unit, ink: ns ? [rs / ns | 0, gs / ns | 0, bs / ns | 0] : [20, 30, 80] };
+}
+function lineMetrics(L) {
+  const it = L.items.filter(o => o.ch && !o.skip), base = median(it.filter(o => !DESC.has(o.ch)).map(o => o.y1)) || median(L.items.map(o => o.y1));
+  const sid = CAP.S.id; let unit;
+  if (sid === 'chiffres' || sid === 'majuscules') unit = median(it.map(o => o.y1 - o.y0 + 1));
+  else { const xs = it.filter(o => 'acemnorsuvwxz'.includes(o.ch)).map(o => o.y1 - o.y0 + 1); unit = (median(xs) || median(it.map(o => o.y1 - o.y0 + 1)) * .7) * 1.5; }
+  return { base, unit: unit || CAP.medH };
+}
+async function keep() {
+  const S = CAP.S, whole = S.id === 'mots', add = { glyphs: {}, words: {} };
+  for (const L of CAP.lines) { if (!L.ok) continue;
+    if (whole) { const all = { ids: L.items.flatMap(o => o.ids), x0: Math.min(...L.items.map(o => o.x0)), x1: Math.max(...L.items.map(o => o.x1)), y0: Math.min(...L.items.map(o => o.y0)), y1: Math.max(...L.items.map(o => o.y1)) };
+      const base = median(L.items.map(o => o.y1)), unit = median(L.items.map(o => o.y1 - o.y0 + 1)) || CAP.medH; (add.words[L.word] = add.words[L.word] || []).push(glyphOf(all, unit, base)); continue; }
+    const { base, unit } = lineMetrics(L);
+    for (const o of L.items) if (o.ch) { const g = o.cut ? glyphOf(o, unit, base, o.cut[0], o.cut[1]) : glyphOf(o, unit, base); (add.glyphs[o.ch] = add.glyphs[o.ch] || []).push(g); }
+  }
+  CAP.add = CAP.add || { glyphs: {}, words: {} };
+  for (const k of ['glyphs', 'words']) for (const [c, v] of Object.entries(add[k])) (CAP.add[k][c] = CAP.add[k][c] || []).push(...v);
+  toast('Signes gardés pour « ' + CAP.words[CAP.wi] + ' »');
+  if (++CAP.wi < CAP.words.length) return step();
+  finishSec();
+}
+async function finishSec() {
+  const S = CAP.S, add = CAP.add || { glyphs: {}, words: {} }; CAP = null;
+  if (!Object.keys(add.glyphs).length && !Object.keys(add.words).length) return home();
+  let cur = OPEN[S.id], box = await kv('get', 'sec:' + S.id), pw;
+  if (box && !cur) { toast('Ouvrez la section pour y ajouter ces signes'); if (!(await openSec(S))) return home(); cur = OPEN[S.id]; }
+  if (!box) { pw = await askNewPw('Protéger « ' + S.label + ' »', 'Mot de passe de cette section (comme pour une signature). Il sera demandé à chaque utilisation.'); if (!pw) return home(); cur = OPEN[S.id] = { pw, data: { glyphs: {}, words: {} } }; }
+  for (const k of ['glyphs', 'words']) for (const [c, v] of Object.entries(add[k])) { const L = cur.data[k][c] = (cur.data[k][c] || []).concat(v); if (L.length > 9) L.splice(0, L.length - 9); }
+  await kv('put', 'sec:' + S.id, await seal(cur.data, cur.pw)); toast('« ' + S.label + ' » enregistrée et protégée'); home();
+}
+async function review(S) {
+  const op = OPEN[S.id]; if (!op) return; app.innerHTML = '';
+  const list = h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px' });
+  for (const [k, v] of [...Object.entries(op.data.glyphs), ...Object.entries(op.data.words)]) list.append(h('div', { style: 'background:#fff;border-radius:8px;padding:6px;color:#16233a;text-align:center;min-width:60px' }, h('div', { style: 'font-weight:700' }, k), ...v.map((g, i) => { const im = h('img', { src: g.png, style: 'height:46px;margin:2px;cursor:pointer', title: 'Toucher pour retirer cet exemplaire' }); im.onclick = async () => { if (!confirm('Retirer cet exemplaire de « ' + k + ' » ?')) return; v.splice(i, 1); if (!v.length) { delete op.data.glyphs[k]; delete op.data.words[k]; } await kv('put', 'sec:' + S.id, await seal(op.data, op.pw)); review(S); }; return im; })));
+  app.append(h('div', { class: 'card' }, h('h3', null, S.label), h('p', { class: 'note' }, 'Touchez un exemplaire raté pour le retirer.'), list, h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { onclick: home }, 'Retour'))));
+}
+
+/* ---------------- dossier « Modèles texte » (chiffré avec le mot de passe du module) ---------------- */
+async function libGet() { const b = await kv('get', 'textes'); if (!b) return []; try { return await unseal(b, MPW); } catch (e) { return []; } }
+async function libPut(a) { await kv('put', 'textes', await seal(a, MPW)); }
+async function libAdd(txt, png, replaceId) { let a = await libGet(); if (replaceId) a = a.filter(x => x.id !== replaceId); a.unshift({ id: Date.now(), txt, png, date: Date.now() }); await libPut(a); }
+let EDIT_ID = null;
+async function library(onReuse) {
+  const a = await libGet(), card = h('div', { class: 'card' }, h('h3', null, '📁 Dossier « Modèles texte » (' + a.length + ')'));
+  if (!a.length) card.append(h('p', { class: 'note' }, 'Vide pour l\'instant : composez un texte plus bas, puis « Dossier Modèles texte ».'));
+  const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px' });
+  a.forEach(it => grid.append(h('div', { class: 'sec' }, h('img', { src: it.png, style: 'width:100%;max-height:90px;object-fit:contain;background:#fff;border-radius:8px' }), h('div', { class: 'st' }, it.txt.slice(0, 60), h('br'), new Date(it.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })),
+    h('div', { class: 'row' }, h('button', { title: 'Ouvrir et modifier ce texte', onclick: () => { EDIT_ID = it.id; onReuse(it.txt); toast('Modifiez le texte ou les réglages, puis « Dossier Modèles texte » pour remplacer l\'ancien'); } }, '✏'), h('button', { title: 'Dossier Signatures (banque)', onclick: async () => { const b = await (await fetch(it.png)).blob(); toBank(b); } }, '✍'), h('button', { title: 'Enregistrer sur l\'appareil', onclick: async () => { const b = await (await fetch(it.png)).blob(); saveDev(b, nameFor(it.txt)); } }, '💾'),
+      h('button', { class: 'bad', title: 'Supprimer', onclick: async () => { if (!confirm('Supprimer « ' + it.txt.slice(0, 40) + ' » du dossier ?')) return; await libPut((await libGet()).filter(x => x.id !== it.id)); home(); } }, '🗑')))));
+  card.append(grid); return card;
+}
+const nameFor = t => 'ecriture_' + (t.trim().slice(0, 24).replace(/[^\p{L}\p{N}]+/gu, '_') || 'texte') + '.png';
+function toBank(b) { if (EMB && parent.tassoEcrireDone) { parent.tassoEcritureClose && parent.tassoEcritureClose(); parent.tassoEcrireDone(b); } else toast('Disponible dans TASSO\' DOC/SCAN manager'); }
+async function saveDev(b, name) { try { if (EMB && parent.TSAVE) { const r = await parent.TSAVE.save(b, name, 'image/png', false, 'Modèles texte'); if (r !== null) return; } } catch (e) { } const a = h('a', { href: URL.createObjectURL(b), download: name }); document.body.append(a); a.click(); a.remove(); }
+
+/* ---------------- écrire un texte avec le modèle ---------------- */
+const IMG = {}; const imgOf = g => IMG[g.png] || (IMG[g.png] = Object.assign(new Image(), { src: g.png }));
+function pools() { const G = {}, Wd = {}; for (const s of Object.values(OPEN)) { for (const [c, v] of Object.entries(s.data.glyphs)) (G[c] = G[c] || []).push(...v); for (const [c, v] of Object.entries(s.data.words)) (Wd[c] = Wd[c] || []).push(...v); } return { G, Wd }; }
+function writer() {
+  const ta = h('textarea', { rows: 3, style: 'width:100%', placeholder: 'Ex. : NFTN — 12/01/2027 — Lu et approuvé' });
+  const size = h('input', { type: 'range', min: 16, max: 120, value: 44 }), col = h('select', null, h('option', { value: 'orig' }, 'Encre d\'origine'), h('option', { value: '#123a9c' }, 'Bleu'), h('option', { value: '#0b1a3c' }, 'Bleu nuit'), h('option', { value: '#111111' }, 'Noir'));
+  const align = h('input', { type: 'checkbox', checked: true }), vary = h('input', { type: 'range', min: 0, max: 100, value: 45 }), space = h('input', { type: 'range', min: 0, max: 100, value: 35 }), width = h('input', { type: 'number', min: 200, max: 4000, value: 1400, style: 'width:100px' });
+  const out = h('canvas', { id: 'out', width: 10, height: 10 }), miss = h('div', { class: 'chips' });
+  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  async function draw() {
+    const { G, Wd } = pools(), S = +size.value, V = +vary.value / 100, SP = +space.value / 100, maxW = +width.value, txt = ta.value;
+    seed = 12345 + txt.length; const missing = new Set();
+    const lines = []; let line = [], x = 0;
+    const pushTok = (items, wpx) => { if (x + wpx > maxW && line.length) { lines.push(line); line = []; x = 0; } items.forEach(it => { it.x += x; line.push(it); }); x += wpx; };
+    for (const para of txt.split('\n')) {
+      for (const word of para.split(/(\s+)/)) {
+        if (!word) continue; if (/^\s+$/.test(word)) { x += S * (.55 + SP * .4) * word.length; continue; }
+        const items = []; let wx = 0;
+        if (Wd[word]) { const v = Wd[word], g = v[Math.floor(rnd() * v.length)]; items.push({ g, x: 0, s: S * (1 + (rnd() - .5) * .06 * V) }); wx = g.w * S; }
+        else for (const ch of word) { const v = G[ch]; if (!v) { missing.add(ch); items.push({ box: true, x: wx }); wx += S * .55; continue; }
+          let g = v[Math.floor(rnd() * v.length)]; if (v.length > 1 && items.length && items[items.length - 1].g === g) g = v[(v.indexOf(g) + 1) % v.length];
+          const sc = S * (1 + (rnd() - .5) * .08 * V); items.push({ g, ch, x: wx, s: sc, rot: (rnd() - .5) * .07 * V, dy: (rnd() - .5) * .06 * V * S }); wx += g.w * sc + S * (.06 + SP * .18) * (1 + (rnd() - .5) * .5 * V); }
+        pushTok(items, wx);
+      }
+      lines.push(line); line = []; x = 0;
+    }
+    const LH = S * 2.1, Wc = Math.max(200, Math.ceil(Math.max(...lines.map(l => l.reduce((m, it) => Math.max(m, it.x + (it.g ? it.g.w * it.s : S * .5)), 0)), 10)) + S), Hc = Math.ceil(lines.length * LH + S);
+    out.width = Wc; out.height = Hc; const c = out.getContext('2d'); c.clearRect(0, 0, Wc, Hc);
+    await Promise.all(Object.values(G).flat().concat(Object.values(Wd).flat()).map(g => imgOf(g).decode().catch(() => { })));
+    lines.forEach((l, i) => { const base = S * 1.4 + i * LH; l.forEach(it => {
+      if (it.box) { c.strokeStyle = '#ef4444'; c.setLineDash([4, 3]); c.strokeRect(it.x + S * .1, base - S * .9, S * .35, S * .9); c.setLineDash([]); return; }
+      const g = it.g, im = imgOf(g), w = g.w * it.s, hh = g.h * it.s, y = (align.checked && it.ch && !DESC.has(it.ch) ? base - hh : base + g.top * it.s) + (it.dy || 0);
+      c.save(); c.translate(it.x + w / 2 + S * .3, y + hh / 2); c.rotate(it.rot || 0); c.drawImage(im, -w / 2, -hh / 2, w, hh); c.restore(); }); });
+    if (col.value !== 'orig') { c.globalCompositeOperation = 'source-in'; c.fillStyle = col.value; c.fillRect(0, 0, Wc, Hc); c.globalCompositeOperation = 'source-over'; }
+    miss.innerHTML = ''; if (missing.size) miss.append(h('span', { class: 'note' }, 'Signes absents du modèle ouvert : '), ...[...missing].map(m => h('span', { class: 'chip miss' }, m)));
+  }
+  let t = 0; const later = () => { clearTimeout(t); t = setTimeout(draw, 200); };
+  [ta, size, col, vary, space, width, align].forEach(e => e.addEventListener('input', later));
+  const blob = () => new Promise(r => out.toBlob(r, 'image/png'));
+  const name = () => 'ecriture_' + (ta.value.trim().slice(0, 24).replace(/[^\p{L}\p{N}]+/gu, '_') || 'texte') + '.png';
+  const card = h('div', { class: 'card' }, h('h3', null, 'Écrire avec mon modèle'),
+    Object.keys(OPEN).length ? null : h('p', { class: 'note' }, 'Ouvrez d\'abord au moins une section plus haut.'),
+    ta, h('div', { class: 'row', style: 'margin:8px 0' }, h('label', { class: 'lbl' }, 'Taille', size), h('label', { class: 'lbl' }, 'Naturel (variations)', vary), h('label', { class: 'lbl' }, 'Espacement', space), h('label', { class: 'lbl' }, 'Largeur (px)', width), h('label', { class: 'lbl' }, 'Couleur', col), h('label', { class: 'lbl' }, 'Poser sur la ligne', align)),
+    miss, h('div', { style: 'background:repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;padding:6px;margin:8px 0;overflow:auto' }, out),
+    h('div', { class: 'row' },
+      h('button', { class: 'pri', onclick: async () => { if (!ta.value.trim()) return toast('Écrivez d\'abord le texte'); toBank(await blob()); } }, '📁 Dossier Signatures (banque)'),
+      h('button', { class: 'pri', onclick: async () => { if (!ta.value.trim()) return toast('Écrivez d\'abord le texte'); let rep = null; if (EDIT_ID) rep = await modal('Texte modifié', h('p', null, 'Remplacer l\'ancienne version dans le dossier, ou garder les deux ?'), [{ label: 'Garder les deux', value: 'new' }, { label: 'Remplacer', cls: 'pri', value: 'rep' }]); await libAdd(ta.value.trim(), out.toDataURL('image/png'), rep === 'rep' ? EDIT_ID : null); EDIT_ID = null; toast('Rangé dans le dossier « Modèles texte »'); home(); } }, '📁 Dossier Modèles texte'),
+      h('button', { onclick: async () => { if (!ta.value.trim()) return; saveDev(await blob(), name()); } }, '💾 Sur l\'appareil (PNG transparent)'),
+      h('button', { onclick: async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await blob() })]); toast('Image copiée : collez-la dans l\'Atelier (Ctrl+V)'); } catch (e) { toast('Copie impossible ici : utilisez Enregistrer'); } } }, '📋 Copier')),
+    h('p', { class: 'note' }, 'Dossier Signatures : la banque de signatures (protégée), pour poser le texte sur un contrat comme une signature. Dossier Modèles texte : vos textes manuscrits déjà composés (paraphes, dates, mentions), rangés ici et protégés par le mot de passe du module. Sur l\'appareil, ils sont enregistrés dans un sous-dossier « Modèles texte ».'));
+  setTimeout(draw, 0); return card;
+}
+
+gate();
+</script>
+</body>
+</html>
