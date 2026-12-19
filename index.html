@@ -950,6 +950,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Mon écriture : lignes corrigeables (v83)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : quand la feuille ne contient pas exactement le modèle (un signe oublié ou ajouté), le texte réellement écrit sur chaque ligne se corrige sous la photo ; numéros de ligne discrets au lieu du texte rouge sur l'écriture ; aperçu immédiat de votre écriture après l'enregistrement.</dd>
       <dt>Tuiles classées par utilisation (v82)</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : l'accueil affiche en premier les outils les plus souvent ouverts (tuile, menu ou barre d'outils). Menu Outils : activer ou désactiver ce classement, ou remettre le compteur à zéro.</dd>
       <dt>Bureau (v81)</dt>
@@ -3527,7 +3529,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v82)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v83)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
