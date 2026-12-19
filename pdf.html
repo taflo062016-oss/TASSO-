@@ -3027,7 +3027,7 @@ function aBuildUI() {
       h('button', { class: 'big', onclick: () => aNewDocDialog(true) }, '📄 Nouveau document'),
       h('p', { style: 'margin-top:10px' }, h('button', { class: 'big alt', onclick: aOpenProject }, '📂 Ouvrir un projet'))));
   const side = h('div', { class: 'side' + (innerWidth < 760 ? ' closed' : '') },
-    h('div', { class: 'stabs' }, [['layers', 'Calques'], ['props', 'Propriétés'], ['adj', 'Réglages'], ['colors', 'Couleurs']].map(([k, l]) => h('button', { 'data-k': k, onclick: () => { A.side = k; aSide(); } }, l))),
+    h('div', { class: 'stabs' }, [['layers', 'Calques'], ['props', 'Propriétés'], ['adj', 'Réglages'], ['colors', 'Couleurs']].map(([k, l]) => h('button', { 'data-k': k, onclick: () => { A.side = k; aSide(); } }, l)).concat([h('button', { class: 'sclose', title: 'Fermer le panneau', onclick: () => root.querySelector('.side').classList.add('closed') }, '✕')])),
     h('div', { class: 'sbody', id: 'aSide' }));
   root.append(top, optsBar, h('div', { class: 'abody' }, tools, stage, side), h('div', { class: 'pagesbar', id: 'aPages' }));
   aEl('aGuides').classList.toggle('on', A.guides); aEl('aSnap').classList.toggle('on', A.snap);
@@ -5424,6 +5424,15 @@ async function aEncodeImage(c, fmt, q, dpi) {
 function tpdfUndo() { if (S.mode === 'atelier' && A.doc) { if (A.hist.length) aUndo(); else toast('Rien à annuler dans l\'Atelier'); return; } if (S.hist.length) undo(); else toast('Rien à annuler'); }
 function tpdfRedo() { if (S.mode === 'atelier' && A.doc) { if (A.fut.length) aRedo(); else toast('Rien à rétablir'); return; } if (S.fut.length) redo(); else toast('Rien à rétablir'); }
 window.tpdfUndo = tpdfUndo; window.tpdfRedo = tpdfRedo;
+
+/* v78 : panneau des calques ouvert depuis le menu Fenêtre ; menus refermés quand on touche ailleurs */
+(function () { const st = document.createElement('style'); st.textContent = '#atelier .side.closed{display:none!important}#atelier .stabs .sclose{flex:none;margin-left:auto;min-width:34px;font-size:16px}'; document.head.append(st); })();
+async function tpdfLayers() {
+  if (S.mode !== 'atelier') { if (!S.pages.length && !A.doc) { toast('Ouvrez d\'abord un document'); return; } setMode('atelier'); for (let i = 0; i < 100 && !A.doc; i++) await new Promise(r => setTimeout(r, 150)); if (!A.doc) return; }
+  const sd = $('#atelier .side'); if (!sd) return; sd.classList.remove('closed'); A.side = 'layers'; aSide();
+}
+window.tpdfLayers = tpdfLayers;
+document.addEventListener('pointerdown', () => { try { if (window.parent !== window && window.parent.mbClose) window.parent.mbClose(); } catch (e) { } }, true);
 </script>
 </body>
 </html>
