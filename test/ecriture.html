@@ -104,6 +104,7 @@ $('#bLock').onclick = () => { unlocked = false; MPW = null; for (const k in OPEN
 function setSt() { $('#bLock').classList.toggle('hidden', !unlocked); $('#lockSt').textContent = unlocked ? '🔓 ouvert' : ''; }
 
 /* ---------------- accueil ---------------- */
+let PREFILL = '';
 async function home() {
   setSt(); app.innerHTML = '';
   const secs = h('div', { class: 'secs' });
@@ -118,7 +119,7 @@ async function home() {
         box ? h('button', { class: 'bad', onclick: () => delSec(S) }, '🗑') : null)));
   }
   app.append(h('div', { class: 'card' }, h('h3', null, 'Votre modèle d\'écriture'), h('p', { class: 'note' }, 'Ouvrez les sections dont vous avez besoin (chacune a son mot de passe), puis écrivez votre texte plus bas.'), secs));
-  const W = writer(); app.append(await library(t => { W.querySelector('textarea').value = t; W.querySelector('textarea').dispatchEvent(new Event('input')); W.scrollIntoView({ behavior: 'smooth' }); }), W);
+  const W = writer(); if (PREFILL) { const t = W.querySelector('textarea'); t.value = PREFILL; PREFILL = ''; setTimeout(() => { t.dispatchEvent(new Event('input')); W.scrollIntoView({ behavior: 'smooth' }); }, 50); } app.append(await library(t => { W.querySelector('textarea').value = t; W.querySelector('textarea').dispatchEvent(new Event('input')); W.scrollIntoView({ behavior: 'smooth' }); }), W);
 }
 async function openSec(S) {
   const box = await kv('get', 'sec:' + S.id); if (!box) return false;
@@ -242,13 +243,26 @@ function showAssign() {
     h('p', { class: 'note' }, CAP.lines.length === 3 ? (okN === 3 ? 'Tout est reconnu : vérifiez les lettres affichées sur chaque signe, puis enregistrez.' : 'Sur les lignes en rouge, le nombre de signes ne correspond pas : séparez les lettres reliées (✂) ou réunissez les morceaux d\'une même lettre (🔗), ou ignorez les taches (🚫).') : 'Le logiciel trouve ' + CAP.lines.length + ' ligne(s) au lieu de 3 : réglez la sensibilité, tournez la photo, ou recommencez.'),
     h('div', { class: 'row' }, h('label', { class: 'lbl', style: 'flex:1;min-width:200px' }, 'Sensibilité de l\'encre', thr), h('button', { onclick: () => { CAP.rot = (CAP.rot + 3) % 4; analyse(CAP.src); } }, '⟲'), h('button', { onclick: () => { CAP.rot = (CAP.rot + 1) % 4; analyse(CAP.src); } }, '⟳'),
       whole ? null : tl('cut', '✂ Séparer'), whole ? null : tl('join', '🔗 Réunir'), whole ? null : tl('skip', '🚫 Ignorer')),
-    st,
+    st, lineFix(),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri', disabled: !okN, onclick: keep }, '✓ Garder ' + (okN === 3 ? 'les 3 lignes' : okN + ' ligne(s)')), h('button', { onclick: step }, 'Reprendre la photo'), h('button', { onclick: home }, 'Annuler'))));
   const k = Math.min(1, (st.clientWidth || 900) / CAP.W); cv.width = CAP.W; cv.height = CAP.H; cv.style.width = CAP.W * k + 'px';
   const x = cv.getContext('2d'); x.drawImage(CAP.c, 0, 0); x.lineWidth = Math.max(2, CAP.W / 500); x.font = 'bold ' + Math.max(14, CAP.medH * .5) + 'px system-ui';
   CAP.lines.forEach((L, i) => { L.items.forEach(o => { x.strokeStyle = o.skip ? '#999' : L.ok ? '#16a34a' : '#dc2626'; x.strokeRect(o.x0 - 2, o.y0 - 2, o.x1 - o.x0 + 5, o.y1 - o.y0 + 5); if (o.ch) { x.fillStyle = '#16a34a'; x.fillText(o.ch, o.x0, o.y0 - 6); } });
-    x.fillStyle = L.ok ? '#16a34a' : '#dc2626'; x.fillText((i + 1) + (L.word ? ' · ' + L.word : ' · (en trop)'), 4, L.items[0].y1 + CAP.medH * .7); });
+    const bx = Math.max(2, Math.min(...L.items.map(o => o.x0)) - CAP.medH * .55), by = Math.min(...L.items.map(o => o.y0)), r = Math.max(10, CAP.medH * .22);
+    x.fillStyle = L.ok ? '#16a34a' : '#dc2626'; x.beginPath(); x.arc(bx, by + r, r, 0, 7); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold ' + Math.round(r * 1.3) + 'px system-ui'; x.fillText(String(i + 1), bx, by + r + 1); x.textAlign = 'start'; x.textBaseline = 'alphabetic'; x.font = 'bold ' + Math.max(14, CAP.medH * .5) + 'px system-ui'; });
   cv.onclick = e => { if (tool === 'none') return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k; edit(px, py); };
+}
+/* v83 : ce qui est réellement écrit sur chaque ligne (oubli ou ajout d'un signe) */
+function lineFix() {
+  const whole = CAP.S.id === 'mots', box = h('div', { style: 'display:grid;gap:6px;margin-top:8px' });
+  const bad = CAP.lines.filter(L => L.word && !L.ok);
+  if (!whole && bad.length) { const n = bad[0].items.length, m = chars(bad[0].word).length; box.append(h('p', { class: 'note', style: 'color:#fbbf24' }, 'Le logiciel voit ' + n + ' signe(s) sur la ligne ' + (CAP.lines.indexOf(bad[0]) + 1) + ' au lieu de ' + m + '. Si vous avez écrit autre chose que le modèle (un signe oublié, comme le 0, ou ajouté), corrigez simplement le texte de la ligne ci-dessous : les signes seront associés dans l\'ordre.')); }
+  CAP.lines.forEach((L, i) => { if (!L.word) return;
+    const inp = h('input', { value: L.word, style: 'flex:1;min-width:140px;font:600 18px system-ui;letter-spacing:2px' });
+    inp.onchange = () => { const v = inp.value.trim(); if (!v) return; L.word = v; assignLine(L); showAssign(); };
+    box.append(h('label', { class: 'row', style: 'align-items:center;gap:8px' }, h('b', { style: 'min-width:22px;color:' + (L.ok ? '#4ade80' : '#f87171') }, (i + 1) + (L.ok ? ' ✓' : ' ✗')), h('span', { class: 'note', style: 'min-width:120px' }, 'Écrit sur la ligne ' + (i + 1) + ' (' + L.items.length + ' signes vus) :'), inp, !whole && !L.ok ? h('button', { onclick: () => { const t = CAP.lines.find(q => q !== L && q.ok); if (t) { L.word = t.word; assignLine(L); showAssign(); } } }, 'Comme une ligne verte') : null));
+  });
+  return box;
 }
 function edit(px, py) {
   for (const L of CAP.lines) { const i = L.items.findIndex(o => px >= o.x0 - 6 && px <= o.x1 + 6 && py >= o.y0 - 6 && py <= o.y1 + 6); if (i < 0) continue; const o = L.items[i];
@@ -298,7 +312,8 @@ async function finishSec() {
   if (box && !cur) { toast('Ouvrez la section pour y ajouter ces signes'); if (!(await openSec(S))) return home(); cur = OPEN[S.id]; }
   if (!box) { pw = await askNewPw('Protéger « ' + S.label + ' »', 'Mot de passe de cette section (comme pour une signature). Il sera demandé à chaque utilisation.'); if (!pw) return home(); cur = OPEN[S.id] = { pw, data: { glyphs: {}, words: {} } }; }
   for (const k of ['glyphs', 'words']) for (const [c, v] of Object.entries(add[k])) { const L = cur.data[k][c] = (cur.data[k][c] || []).concat(v); if (L.length > 9) L.splice(0, L.length - 9); }
-  await kv('put', 'sec:' + S.id, await seal(cur.data, cur.pw)); toast('« ' + S.label + ' » enregistrée et protégée'); home();
+  await kv('put', 'sec:' + S.id, await seal(cur.data, cur.pw)); toast('« ' + S.label + ' » enregistrée et protégée : voici votre écriture', 5000);
+  PREFILL = Object.keys(add.glyphs).sort().join('') + (Object.keys(add.words).length ? '\n' + Object.keys(add.words).join(' ') : ''); await home();
 }
 async function review(S) {
   const op = OPEN[S.id]; if (!op) return; app.innerHTML = '';
