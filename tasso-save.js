@@ -75,8 +75,44 @@
     });
   }
   function note(t) { try { if (typeof window.toast === 'function') return window.toast(t); } catch (e) { } }
-  async function save(data, name, type) {
+  /* ---------- v79 : une copie de chaque document enregistré est gardée dans l'application ---------- */
+  const CMAX = 300 * 1024 * 1024; /* 300 Mo au plus : les plus anciennes copies partent d'abord */
+  function cdb() { return new Promise((res, rej) => { const r = indexedDB.open('tasso-copies', 1); r.onupgradeneeded = () => r.result.createObjectStore('c', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  async function cAll() { const d = await cdb(); return new Promise((res, rej) => { const r = d.transaction('c').objectStore('c').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); }); }
+  async function cDel(id) { const d = await cdb(); return new Promise(res => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').delete(id); t.oncomplete = res; t.onerror = res; }); }
+  async function keepCopy(blob, name) {
+    try {
+      const d = await cdb();
+      await new Promise((res, rej) => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').add({ name, type: blob.type || '', size: blob.size, date: Date.now(), blob }); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      const all = (await cAll()).sort((a, b) => a.date - b.date); let tot = all.reduce((n, x) => n + (x.size || 0), 0);
+      for (const x of all) { if (tot <= CMAX) break; await cDel(x.id); tot -= x.size || 0; }
+    } catch (e) { console.warn('TSAVE copie', e); }
+  }
+  const fmtSz = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+  async function copies() {
+    document.querySelectorAll('.tsave-cop').forEach(x => x.remove());
+    const w = document.createElement('div'); w.className = 'tsave-cop'; w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(5,12,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font:15px system-ui,sans-serif';
+    const box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#16233a;border-radius:14px;max-width:620px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.45)';
+    w.append(box); document.body.append(w);
+    const close = () => w.remove(); w.onclick = e => { if (e.target === w) close(); };
+    async function draw() {
+      const all = (await cAll()).sort((a, b) => b.date - a.date), tot = all.reduce((n, x) => n + (x.size || 0), 0);
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:14px 16px 6px"><h3 style="margin:0;flex:1">🗄 Copies conservées</h3><button data-a="x" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button></div>
+        <p style="margin:0 16px 8px;color:#46546b;font-size:13px">Chaque document enregistré par le logiciel est aussi gardé ici, sur cet appareil (${all.length} copie(s), ${fmtSz(tot)} sur 300 Mo ; les plus anciennes partent d'abord).</p>
+        <div style="overflow:auto;padding:0 10px 10px;flex:1">${all.length ? all.map(x => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid #e3e8f0;padding:8px 6px"><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${String(x.name).replace(/</g, '&lt;')}</div><small style="color:#46546b">${new Date(x.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${fmtSz(x.size || 0)}</small></div><button data-a="s" data-i="${x.id}" title="Enregistrer sous" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">💾</button><button data-a="p" data-i="${x.id}" title="Partager" style="border:0;background:#f3f6fb;border-radius:8px;padding:7px 9px;cursor:pointer">📤</button><button data-a="d" data-i="${x.id}" title="Supprimer cette copie" style="border:0;background:#fdecec;border-radius:8px;padding:7px 9px;cursor:pointer">🗑</button></div>`).join('') : '<p style="padding:16px;color:#46546b">Aucune copie pour l\'instant.</p>'}</div>`;
+      box.querySelector('[data-a=x]').onclick = close;
+      box.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+        const id = +b.dataset.i, x = (await cAll()).find(y => y.id === id); if (!x) return;
+        if (b.dataset.a === 's') { const r = await save(x.blob, x.name, x.type, true); if (r === null) dlBlob(x.blob, x.name); }
+        else if (b.dataset.a === 'p') { try { await navigator.share({ files: [new File([x.blob], x.name, { type: x.type })], title: x.name }); } catch (e) { } }
+        else if (b.dataset.a === 'd') { if (confirm('Supprimer définitivement la copie « ' + x.name + ' » ?')) { await cDel(id); draw(); } }
+      });
+    }
+    draw();
+  }
+  async function save(data, name, type, noCopy) {
     const mode = getMode(), blob = toBlob(data, type);
+    if (!noCopy) await keepCopy(blob, name);
     if (mode === 'dl') return null;
     if (mode === 'folder' && canDir()) {
       try {
@@ -162,5 +198,5 @@
     navigator.share = function (data) { if (data && data.files && data.files.length) return chooser(data); return origShare ? origShare(data) : Promise.reject(new DOMException('Partage indisponible', 'NotAllowedError')); };
     navigator.canShare = function (data) { if (data && data.files && data.files.length) return true; return origCan ? origCan(data) : !!origShare; };
   } catch (e) { }
-  window.TSAVE = { save, settings, label, getMode, setMode, canPick, bluetooth };
+  window.TSAVE = { save, settings, label, getMode, setMode, canPick, bluetooth, copies, keepCopy };
 })();

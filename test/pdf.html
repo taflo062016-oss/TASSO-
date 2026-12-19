@@ -1733,7 +1733,8 @@ async function saveDoc() {
   if (!S.pages.length) return toast('Aucun document ouvert');
   await withBusy('Enregistrement…', async () => {
     const b = await finalBytes(true);
-    download(b, outName());
+    /* v79 : jamais le même nom que l'original, pour ne pas l'écraser */
+    download(b, outName(/_modifi[ée]/i.test(S.name) ? '' : '_modifié'));
     S.dirty = false;
     toast('PDF enregistré (' + fmtSize(b.length) + ')' + (S.finish.sec.on && (S.finish.sec.user || S.finish.sec.owner) ? ' — protégé par mot de passe' : ''));
   });
@@ -2369,7 +2370,7 @@ const A_BLEND = [['normal', 'Normal', 'source-over', 'Normal'], ['multiply', 'Pr
 ['darken', 'Obscurcir', 'darken', 'Darken'], ['lighten', 'Éclaircir', 'lighten', 'Lighten'], ['color-dodge', 'Densité couleur −', 'color-dodge', 'ColorDodge'], ['color-burn', 'Densité couleur +', 'color-burn', 'ColorBurn'],
 ['hard-light', 'Lumière crue', 'hard-light', 'HardLight'], ['soft-light', 'Lumière tamisée', 'soft-light', 'SoftLight'], ['difference', 'Différence', 'difference', 'Difference'], ['exclusion', 'Exclusion', 'exclusion', 'Exclusion']];
 const blendOf = k => A_BLEND.find(b => b[0] === k) || A_BLEND[0];
-const ADJ0 = { lo: 0, hi: 255, expo: 0, bright: 0, contrast: 0, gamma: 0, temp: 0, tint: 0, sat: 0, hue: 0, vib: 0, blur: 0, sharp: 0, gray: false, sepia: false, invert: false, thr: null };
+const ADJ0 = { curve: null, lo: 0, hi: 255, expo: 0, bright: 0, contrast: 0, gamma: 0, temp: 0, tint: 0, sat: 0, hue: 0, vib: 0, blur: 0, sharp: 0, gray: false, sepia: false, invert: false, thr: null };
 const adjDefault = a => !a || Object.keys(ADJ0).every(k => (a[k] == null ? ADJ0[k] : a[k]) === ADJ0[k]);
 const curPage = () => A.doc && A.doc.pages[A.pi];
 const selLayer = () => { const p = curPage(); return p && A.sel ? p.layers.find(l => l.id === A.sel) : null; };
@@ -2442,8 +2443,10 @@ function applyAdj(src, a) {
     0.213 - cs * 0.213 - sn * 0.787, 0.715 - cs * 0.715 + sn * 0.715, 0.072 + cs * 0.928 + sn * 0.072];
   }
   const sat = 1 + a.sat / 100, vib = a.vib / 100;
+  const CV = a.curve ? curveLuts(a.curve) : null, cl = v => v < 0 ? 0 : v > 255 ? 255 : v | 0;
   for (let i = 0; i < n; i += 4) {
     let r = lut[d[i]] + tr, g = lut[d[i + 1]] + tg, b = lut[d[i + 2]] + tb;
+    if (CV) { r = CV.r[CV.m[cl(r)]]; g = CV.g[CV.m[cl(g)]]; b = CV.b[CV.m[cl(b)]]; }
     if (doHS) {
       if (m) { const r2 = m[0] * r + m[1] * g + m[2] * b, g2 = m[3] * r + m[4] * g + m[5] * b, b2 = m[6] * r + m[7] * g + m[8] * b; r = r2; g = g2; b = b2; }
       const l = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -3211,7 +3214,7 @@ function aPanelAdj(b) {
       h('button', { class: 'mb', onclick: () => aAuto('warm') }, 'Photo plus vive')),
     h('p', { class: 'note2' }, '« Nettoyer un scan » blanchit le papier et fonce l\'écriture. Les réglages ne détruisent pas l\'original : « Réinitialiser » le retrouve.'),
     L.type === 'pdf' ? h('p', { class: 'note2' }, 'Sur une page PDF, les réglages la transforment en image (à la résolution du document) lors de l\'export.') : null);
-  b.append(auto, grp, fx);
+  b.append(auto, grp, fx, aCurvesGroup(L));
 }
 function aAuto(kind) {
   const L = selLayer(); if (!L) return;
@@ -5433,6 +5436,111 @@ async function tpdfLayers() {
 }
 window.tpdfLayers = tpdfLayers;
 document.addEventListener('pointerdown', () => { try { if (window.parent !== window && window.parent.mbClose) window.parent.mbClose(); } catch (e) { } }, true);
+
+/* ===================== v80 : courbes, menus Édition / Image / Fenêtre pilotés depuis le logiciel ===================== */
+/* ---- courbes chromatiques : points [x,y] 0..255 par canal (rvb, r, g, b), interpolation monotone ---- */
+function curveLut(pts) {
+  const lut = new Uint8ClampedArray(256); if (!pts || pts.length < 2) { for (let i = 0; i < 256; i++) lut[i] = i; return lut; }
+  const P = pts.slice().sort((a, b) => a[0] - b[0]), n = P.length, dx = [], m = [], sl = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = Math.max(1e-6, P[i + 1][0] - P[i][0]); sl[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+  m[0] = sl[0]; m[n - 1] = sl[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (sl[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / sl[i], b = m[i + 1] / sl[i], t = a * a + b * b; if (t > 9) { const k = 3 / Math.sqrt(t); m[i] = k * a * sl[i]; m[i + 1] = k * b * sl[i]; } }
+  for (let x = 0; x < 256; x++) {
+    let k = 0; while (k < n - 2 && x > P[k + 1][0]) k++;
+    if (x <= P[0][0]) { lut[x] = P[0][1]; continue; } if (x >= P[n - 1][0]) { lut[x] = P[n - 1][1]; continue; }
+    const h0 = dx[k], t = (x - P[k][0]) / h0, t2 = t * t, t3 = t2 * t;
+    lut[x] = (2 * t3 - 3 * t2 + 1) * P[k][1] + (t3 - 2 * t2 + t) * h0 * m[k] + (-2 * t3 + 3 * t2) * P[k + 1][1] + (t3 - t2) * h0 * m[k + 1];
+  }
+  return lut;
+}
+function curveLuts(c) { return { m: curveLut(c.rgb), r: curveLut(c.r), g: curveLut(c.g), b: curveLut(c.b) }; }
+const CURVE0 = () => ({ rgb: [[0, 0], [255, 255]], r: [[0, 0], [255, 255]], g: [[0, 0], [255, 255]], b: [[0, 0], [255, 255]] });
+let aCurveCh = 'rgb';
+function aCurvesGroup(L) {
+  const a = L.adj || (L.adj = {});
+  const cv = h('canvas', { width: 256, height: 256, style: 'width:100%;max-width:256px;aspect-ratio:1;background:#1b1f25;border-radius:6px;touch-action:none;cursor:crosshair;display:block;margin:6px auto' });
+  const col = { rgb: '#e8e8e8', r: '#ff5a5a', g: '#4fd16b', b: '#5aa0ff' };
+  const cur = () => (a.curve || CURVE0())[aCurveCh];
+  function draw() {
+    const x = cv.getContext('2d'); x.clearRect(0, 0, 256, 256); x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1;
+    for (let i = 64; i < 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.moveTo(0, 256); x.lineTo(256, 0); x.stroke();
+    const lut = curveLut(cur()); x.strokeStyle = col[aCurveCh]; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 256; i++) { const y = 255 - lut[i]; i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
+    cur().forEach(p => { x.fillStyle = '#fff'; x.beginPath(); x.arc(p[0], 255 - p[1], 5, 0, 7); x.fill(); x.strokeStyle = col[aCurveCh]; x.stroke(); });
+  }
+  let drag = -1, pushed = false, t = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [clamp(Math.round((e.clientX - r.left) * 256 / r.width), 0, 255), clamp(255 - Math.round((e.clientY - r.top) * 256 / r.height), 0, 255)]; };
+  const apply = () => { clearTimeout(t); t = setTimeout(() => { procCache.clear(); aRender(); aThumbsSoon && aThumbsSoon(); }, 40); draw(); };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); if (!a.curve) a.curve = CURVE0(); const P = a.curve[aCurveCh], [px, py] = pos(e);
+    drag = P.findIndex(p => Math.hypot(p[0] - px, p[1] - py) < 14);
+    if (!pushed) { aPush(); pushed = true; }
+    if (drag < 0) { P.push([px, py]); P.sort((u, v) => u[0] - v[0]); drag = P.findIndex(p => p[0] === px && p[1] === py); }
+    apply();
+  });
+  cv.addEventListener('pointermove', e => { if (drag < 0) return; const P = a.curve[aCurveCh], [px, py] = pos(e), first = drag === 0, last = drag === P.length - 1;
+    const lo = first ? 0 : P[drag - 1][0] + 1, hi = last ? 255 : P[drag + 1][0] - 1; P[drag] = [clamp(px, lo, hi), py]; apply(); });
+  const up = () => { drag = -1; pushed = false; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('dblclick', e => { if (!a.curve) return; const P = a.curve[aCurveCh], [px, py] = pos(e), i = P.findIndex(p => Math.hypot(p[0] - px, p[1] - py) < 14); if (i > 0 && i < P.length - 1) { aPush(); P.splice(i, 1); apply(); } });
+  const chs = h('div', { class: 'mbs' }, ...[['rgb', 'RVB'], ['r', 'Rouge'], ['g', 'Vert'], ['b', 'Bleu']].map(([k, l]) => h('button', { class: 'mb' + (aCurveCh === k ? ' pri' : ''), onclick: () => { aCurveCh = k; aSide(); } }, l)));
+  const preset = (lab, pts) => h('button', { class: 'mb', onclick: () => { aPush(); if (!a.curve) a.curve = CURVE0(); a.curve[aCurveCh] = pts.map(p => p.slice()); apply(); } }, lab);
+  const g = h('div', { class: 'grp', id: 'aCurves' }, h('h4', null, '📈 Courbes', h('button', { class: 'mb', onclick: () => { aPush(); a.curve = null; procCache.clear(); aRefreshAll(); } }, 'Réinitialiser')),
+    chs, cv, h('div', { class: 'mbs' }, preset('Contraste en S', [[0, 0], [64, 48], [192, 208], [255, 255]]), preset('Éclaircir', [[0, 0], [128, 168], [255, 255]]), preset('Assombrir', [[0, 0], [128, 92], [255, 255]]), preset('Délaver', [[0, 40], [255, 225]])),
+    h('p', { class: 'note2' }, 'Touchez la courbe pour ajouter un point et faites-le glisser ; double-clic sur un point pour le retirer. Chaque couleur (rouge, vert, bleu) a sa propre courbe.'));
+  draw(); return g;
+}
+/* ---- cible de l'Atelier : objet sélectionné, sinon la page ---- */
+async function aEnsure() {
+  if (S.mode !== 'atelier') { if (!S.pages.length && !A.doc) { toast('Ouvrez d\'abord un document'); return false; } setMode('atelier'); for (let i = 0; i < 120 && !A.doc; i++) await new Promise(r => setTimeout(r, 150)); }
+  return !!A.doc;
+}
+function aTarget() { let L = selLayer(); if (!L) { const p = curPage(); L = p && (p.layers.find(l => l.type === 'pdf' || l.type === 'image') || p.layers[0]); if (L) { A.sel = L.id; aRefreshAll(); } } return L; }
+let aLayerClip = null, aLastClip = '';
+{ const _cc = selCopyClip; selCopyClip = async function () { const r = await _cc.apply(this, arguments); if (selClip) aLastClip = 'zone'; return r; }; }
+async function tpdfEdit(c) {
+  if (c === 'undo') return tpdfUndo(); if (c === 'redo') return tpdfRedo();
+  if (S.mode !== 'atelier' && ['copy', 'cut'].includes(c)) { const t = String(getSelection() || ''); if (t) { try { await navigator.clipboard.writeText(t); toast('Texte copié'); } catch (e) { document.execCommand('copy'); } return; } }
+  if (!(await aEnsure())) return;
+  const L = selLayer();
+  switch (c) {
+    case 'copy': if (A.selMask) return selCopyClip(); if (!L) return toast('Sélectionnez un objet ou une zone'); aLayerClip = JSON.parse(JSON.stringify(L)); aLastClip = 'layer'; return toast('Objet copié : Coller pour le poser');
+    case 'cut': if (A.selMask) { if (!isRaster(L)) return toast('« Couper » une zone fonctionne sur une image ou un dessin : pixellisez d\'abord (Édition › Pixelliser)'); await selCopyClip(); return selErase(); } if (!L) return toast('Sélectionnez un objet'); aLayerClip = JSON.parse(JSON.stringify(L)); aLastClip = 'layer'; return aDelete();
+    case 'paste': if (aLastClip === 'layer' && aLayerClip) { aPush(); const n = JSON.parse(JSON.stringify(aLayerClip)); n.id = 'L' + uid(); n.x += 12; n.y += 12; n.locked = false; curPage().layers.push(n); A.sel = n.id; aSetTool('move'); aRefreshAll(); return toast('Objet collé'); } if (selClip) return selPasteClip(); return toast('Rien à coller : copiez d\'abord un objet ou une zone');
+    case 'dup': if (A.selMask) return selToLayer('dup'); if (!L) return toast('Sélectionnez un objet'); return aDuplicate();
+    case 'del': if (A.selMask) return selErase(); if (!L) return toast('Sélectionnez un objet'); return aDelete();
+    case 'selall': aSetTool('select'); return selAll();
+    case 'selnone': selNone(); A.sel = null; return aRefreshAll();
+    case 'raster': { if (A.selMask) { await selToLayer('copy'); const n = selLayer(); return toast(n ? 'La sélection est maintenant une image (nouveau calque)' : ''); } const T = aTarget(); if (!T) return; if (isRaster(T)) return toast('C\'est déjà une image'); return aRasterize(); }
+    case 'vector': { if (A.selMask) { await selToLayer('copy'); } const T = aTarget(); if (!T) return; if (!isRaster(T)) { A.sel = T.id; await aRasterize(); } return aVectorize(); }
+  }
+}
+async function tpdfLook(c) {
+  if (!(await aEnsure())) return; const L = aTarget(); if (!L) return toast('Rien à régler sur cette page');
+  if (!(L.type === 'image' || L.type === 'pdf' || L.type === 'paint')) return toast('Sélectionnez une image, une page ou un dessin');
+  const sd = $('#atelier .side');
+  if (c === 'panel' || c === 'curves') { sd.classList.remove('closed'); A.side = 'adj'; aSide(); if (c === 'curves') setTimeout(() => { const g = $('#aCurves'); g && g.scrollIntoView({ behavior: 'smooth' }); }, 60); return; }
+  if (['contrast', 'scan', 'doc', 'warm'].includes(c)) return aAuto(c);
+  aPush(); const a = L.adj || (L.adj = {});
+  if (c === 'reset') L.adj = {};
+  else if (c === 'gray') { a.gray = !a.gray; a.thr = null; a.sepia = false; }
+  else if (c === 'bw') { a.thr = a.thr == null ? 160 : null; }
+  else if (c === 'sepia') { a.sepia = !a.sepia; a.gray = false; }
+  else if (c === 'invert') a.invert = !a.invert;
+  procCache.clear(); aRefreshAll(); toast('Apparence modifiée (Annuler pour revenir)');
+}
+window.tpdfEdit = tpdfEdit; window.tpdfLook = tpdfLook;
+/* ---- fenêtres affichables : état reçu du logiciel ---- */
+(function () { const st = document.createElement('style'); st.textContent = `html.embed.w-noside #app{--sbw:0px!important}html.embed.w-noside #sideBar{display:none!important}html.w-notabs #docTabs{display:none!important}html.w-nostatus #statusbar{display:none!important}html.w-noatools #atelier .tools{display:none!important}html.w-noaopts #aOpts{display:none!important}html.w-noapages #aPages{display:none!important}`; document.head.append(st); })();
+function tpdfWin(W) {
+  const R = document.documentElement;
+  [['side', 'w-noside'], ['tabs', 'w-notabs'], ['status', 'w-nostatus'], ['aTools', 'w-noatools'], ['aOpts', 'w-noaopts'], ['aPages', 'w-noapages']].forEach(([k, c]) => R.classList.toggle(c, W[k] === false));
+  if (W.aRulers != null && A.rulers !== W.aRulers) { A.rulers = W.aRulers; LS.set('at.rulers', A.rulers); try { aRender(); } catch (e) { } }
+  const sd = $('#atelier .side'); if (sd && W.aPanel != null) sd.classList.toggle('closed', !W.aPanel);
+  window.__tw = W;
+}
+window.tpdfWin = tpdfWin;
+{ const _b = aBuildUI; aBuildUI = function () { const r = _b.apply(this, arguments); if (window.__tw) { const sd = $('#atelier .side'); if (sd && window.__tw.aPanel != null) sd.classList.toggle('closed', !window.__tw.aPanel); } return r; }; }
 </script>
 </body>
 </html>
