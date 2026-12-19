@@ -950,6 +950,8 @@ body:not(.pdfmode) #toolbarT>.tbpdf,body:not(.pdfmode) #menubar .mbpdf{display:n
       <dd>Demandés par NKENLIFACK Florent TASSO' NDOMBOU ; programmés par Claude : impression avec aperçu (pages par feuille, échelle, niveaux de gris, copies), zoom sur une zone, sélecteur de couleur à curseurs (teinte, saturation, luminosité, RVB, CMJN), export CMJN et séparations cyan, magenta, jaune, noir pour l'offset (traits de coupe, repères), créateur de cachets (modèles modifiables ou cachet vierge, texte sur le pourtour avec position et rayon réglables, textes et logos libres saisis hors du cachet puis glissés dedans, orientation, courbe, étirement horizontal et vertical, police et taille, rendu naturel du tampon).</dd>
       <dt>CNI recto verso sur A4</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU (décembre 2026) ; programmé par Claude : import des deux faces, recadrage par les quatre coins et redressement, inclinaison fine, taille réelle ou agrandie, alignement et placement par glisser avec aimantation, filigrane, mention, date, cachet, export en PDF A4 sans bibliothèque externe ; variante « document unique centré » (passeport, attestation) demandée le même jour.</dd>
+      <dt>Tuiles classées par utilisation (v82)</dt>
+      <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : l'accueil affiche en premier les outils les plus souvent ouverts (tuile, menu ou barre d'outils). Menu Outils : activer ou désactiver ce classement, ou remettre le compteur à zéro.</dd>
       <dt>Bureau (v81)</dt>
       <dd>Demandé par NKENLIFACK Florent TASSO' NDOMBOU ; réalisé par Claude : traitement de texte (styles, polices, couleurs, listes, tableaux, images, signature de la banque, rechercher/remplacer, alinéa automatique) et tableur (formules en français ou en anglais, formats FCFA/€/%, feuilles, tri, somme automatique, copier-coller) ; ouverture DOCX, TXT, HTML, XLSX, CSV ; export DOCX, XLSX, PDF, TXT, CSV, HTML ; bouton « Envoyer à Claude » ; enregistrement automatique sur l'appareil.</dd>
       <dt>Ouvrir et modifier (v81)</dt>
@@ -1164,7 +1166,7 @@ try{window.claude&&claude.use('downloads').then(d=>{dl=d})}catch(e){}
 
 /* ---------- onglets ---------- */
 const TABS={pdf:['tPdf','vPdf'],home:['tHome','vHome'],doc:['tDoc','vDoc'],ph:['tPh','vPh'],cam:['tCam','vCam'],qr:['tQr','vQr']};
-function tab(k){for(const n in TABS){$(TABS[n][0]).setAttribute('aria-selected',n===k);$(TABS[n][1]).hidden=n!==k}try{localStorage.setItem('scan_tab',k)}catch(e){}hmNav(k)}
+function tab(k){for(const n in TABS){$(TABS[n][0]).setAttribute('aria-selected',n===k);$(TABS[n][1]).hidden=n!==k}try{localStorage.setItem('scan_tab',k)}catch(e){}hmNav(k);if(k==='home'&&typeof hmRender==='function')try{hmRender()}catch(e){}}
 for(const n in TABS)$(TABS[n][0]).onclick=()=>tab(n);
 /* v76 : la vue PDF demandée au lancement (#pdf, fichier ouvert depuis Windows) s'affiche une fois tout le script chargé */
 tab('home');if(location.hash==='#pdf')setTimeout(()=>tab('pdf'),0);
@@ -3357,12 +3359,21 @@ function hmIcon(k,c1,c2,m){const id='hmg'+k,[kind,v]=m.split(':');
   else if(v==='sigbank')inner='<rect x="15" y="33" width="30" height="8" rx="2" fill="#fff" opacity=".55"/><rect x="15" y="44" width="30" height="8" rx="2" fill="#fff"/><path d="M19 49c2-3 3-3 4-1s2 2 3 0 2-3 3-1" fill="none" stroke="'+c2+'" stroke-width="1.6" stroke-linecap="round"/>';
   return `<svg viewBox="0 0 60 66" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><path d="M10 4h28l18 18v36a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#${id})"/><path d="M38 4v12a6 6 0 0 0 6 6h12z" fill="#fff" opacity=".45"/>${inner}</svg>`}
 function hmCounts(){const n=pages.length,p=cShots.length;$('hmDocN').textContent=n?`${n} ${n>1?tr('pages'):tr('page')}`:tr('Aucune page');$('hmPhN').textContent=p?`${p} ${tr(p>1?'photos':'photo')}`:tr('Aucune photo')}
-$('hmGrid').innerHTML=HM_TOOLS.map(([k,l,c1,c2,m])=>`<button class="hmt" data-hm="${k}">${hmIcon(k,c1,c2,m)}<span>${l}</span></button>`).join('');
+/* v82 : tuiles classées selon leur fréquence d'utilisation */
+function hmUse(){try{return JSON.parse(localStorage.getItem('tasso_usage')||'{}')}catch(e){return{}}}
+function hmSortOn(){return localStorage.getItem('tasso_usage_sort')!=='0'}
+function hmCount(k){if(!HM_TOOLS.some(t=>t[0]===k))return;const u=hmUse();u[k]=(u[k]||0)+1;try{localStorage.setItem('tasso_usage',JSON.stringify(u))}catch(e){}}
+function hmRender(){const g=$('hmGrid');if(!g)return;const u=hmUse(),list=HM_TOOLS.map((t,i)=>[t,i]);if(hmSortOn())list.sort((a,b)=>(u[b[0][0]]||0)-(u[a[0][0]]||0)||a[1]-b[1]);
+  g.innerHTML=list.map(([[k,l,c1,c2,m]])=>`<button class="hmt" data-hm="${k}" title="${u[k]?tr('Ouvert')+' '+u[k]+' '+tr('fois'):''}">${hmIcon(k,c1,c2,m)}<span>${tr(l)}</span></button>`).join('')}
+hmRender();
 /* v73 : choix du lieu d'enregistrement */
 async function tsWhere(){if(!window.TSAVE)return;const l=await TSAVE.label();document.querySelectorAll('.tsw').forEach(e=>e.textContent=tr('Enregistrement')+' : '+tr(l))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tsave]');if(b&&window.TSAVE){e.preventDefault();TSAVE.settings().then(tsWhere)}});
 setTimeout(tsWhere,300);
 function hmGo(k){
+  if(k==='hmsort'){try{localStorage.setItem('tasso_usage_sort',hmSortOn()?'0':'1')}catch(e){}hmRender();alert(tr(hmSortOn()?'Les tuiles les plus utilisées s\'affichent désormais en premier.':'Les tuiles reprennent leur ordre d\'origine.'));return}
+  if(k==='hmreset'){if(confirm(tr('Remettre à zéro le compteur d\'utilisation des tuiles ?'))){try{localStorage.removeItem('tasso_usage')}catch(e){}hmRender()}return}
+  hmCount(k);
   if(k==='bur'){bureauOpen();return}
   if(k==='ecr'){ecrireOpen(false);return}
   if(k==='mecr'){ecritureOpen();return}
@@ -3432,7 +3443,7 @@ const MB_MENUS={
  edit:[['ret','🎨 Retouche photo'],['sign','✍ Signer un PDF'],['sf','🖨 Effet document scanné'],['rz','🗜 Réduire la taille d\'un fichier'],['lock','🔒 Protéger un PDF par mot de passe']],
  win:[],
  view:[['home','🏠 Accueil'],['density:normal','🔍 Affichage normal'],['density:compact','🔎 Affichage compact (éléments plus petits)'],['density:mini','🔬 Affichage très compact (plus fin encore)'],['-'],['docs','📄 Mes documents'],['photos','🖼 Mes photos'],['-'],['lang','🌐 English / Français'],['-'],['dockreset','↺ Replacer les barres en haut'],['-'],['theme:classique','🎨 Thème Classique (bleu nuit)'],['theme:foret','🎨 Thème Forêt (vert)'],['theme:sable','🎨 Thème Sable (beige clair)'],['theme:bordeaux','🎨 Thème Bordeaux'],['theme:nuit','🎨 Thème Nuit (sombre)']],
- tools:[['bur','🗂 Bureau : texte et tableau…'],['ecr','✍ Écrire au doigt…'],['mecr','✒ Mon écriture (modèle protégé)…'],['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Doc sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['tsave','📁 Emplacement des fichiers…'],['tcopies','🗄 Copies conservées…'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF']],
+ tools:[['bur','🗂 Bureau : texte et tableau…'],['ecr','✍ Écrire au doigt…'],['mecr','✒ Mon écriture (modèle protégé)…'],['cni','🪪 CNI recto verso sur A4…'],['doca4','📘 Doc sur A4…'],['cachet','🔵 Créateur de cachets…'],['ia','🤖 Assistant IA…'],['iaset','⚙ Réglages de l\'assistant IA'],['tsave','📁 Emplacement des fichiers…'],['tcopies','🗄 Copies conservées…'],['-'],['id','🪪 Photo d\'identité'],['mt','▦ Montage recto verso'],['qr','▣ QR / codes-barres'],['sg','🖋 Banque de signatures'],['-'],['tpdf','📕 Lire et modifier un PDF'],['-'],['hmsort','⇅ Tuiles : les plus utilisées en premier (activer / désactiver)'],['hmreset','↺ Remettre à zéro l\'ordre des tuiles']],
  pdf:[['pdf:open','📂 Ouvrir un PDF…'],['pdf:mode:read','📖 Lire'],['pdf:mode:annot','🖍 Annoter'],['pdf:mode:pages','📑 Pages (organiser, fusionner, extraire)'],['pdf:mode:fill','✍ Remplir et signer'],['pdf:mode:convert','🔄 Convertir'],['pdf:mode:secure','🔒 Sécurité et finition'],['pdf:mode:atelier','🎨 Atelier (calques, composition, plume, vectorisation)'],['-'],['pdf:ia','🤖 Assistant IA du document (résumer, questions, lire un scan)'],['pdf:zone','🔎 Zoom sur une zone (tracer un rectangle)'],['pdf:print','🖨 Imprimer avec aperçu'],['pdf:cmyk','🎨 Export CMJN / séparations pour l\'offset'],['pdf:stamp','🔵 Insérer un cachet (Atelier)'],['-'],['pdf:page:retouche','🖌 Retoucher la page (outils de retouche DOC/SCAN)'],['pdf:page:document','📐 Corriger la page (perspective, bords courbes, document net)'],['-'],['pdf:zIn','🔍＋ Zoom avant'],['pdf:zOut','🔍－ Zoom arrière'],['pdf:zPage','⬚ Page entière'],['-'],['pdf:btnSave','💾 Enregistrer le PDF'],['pdf:btnPrint','🖨 Imprimer'],['pdf:btnShare','📤 Partager']],
  help:[['about','ⓘ À propos (qui a fait quoi)'],['ver','🔎 Version installée']]};
 function mbClose(){$('mbDrop').hidden=true;document.querySelectorAll('#menubar [data-mb]').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -3516,7 +3527,7 @@ if(TASSO_LOCAL){const get=async path=>{const r=await fetch(path,{cache:'no-store
   (async()=>{try{while(await get('/__pending'));}catch(e){}for(;;){try{await get('/__wait')}catch(e){await new Promise(r=>setTimeout(r,1500))}}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=await Promise.all(p.files.map(h=>h.getFile()));toTassoPdfFiles(fs)});
 try{dockApply()}catch(e){}
-{const r=$('ready');r.textContent='✓ Application prête (v81)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
+{const r=$('ready');r.textContent='✓ Application prête (v82)';r.style.color='#19c2a0';setTimeout(()=>{$('readyP').hidden=true},4000)}
 }
 </script>
 </body>
