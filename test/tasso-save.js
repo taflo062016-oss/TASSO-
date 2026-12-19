@@ -23,13 +23,43 @@
     for (let i = 1; i < 500; i++) { const n = i === 1 ? name : `${base} (${i})${e}`; try { await dir.getFileHandle(n); } catch (er) { return n; } }
     return base + '_' + Date.now() + e;
   }
+  /* v77 : pour une image, le type se choisit dans la fenêtre « Enregistrer sous » (PNG, JPG, WebP) et le fichier est converti */
+  const IMG = ['png', 'jpg', 'webp'];
+  const isImg = x => ['png', 'jpg', 'jpeg', 'webp'].includes(x);
+  async function convert(blob, to) {
+    const mime = TYPES[to][1]; if (blob.type === mime) return blob;
+    const bm = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+    const x = c.getContext('2d'); if (to === 'jpg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(bm, 0, 0);
+    return new Promise(r => c.toBlob(r, mime, 0.92));
+  }
   async function pickSave(blob, name) {
     const x = ext(name).toLowerCase(), t = TYPES[x];
     const opts = { suggestedName: name, id: 'tasso' };
-    if (t) opts.types = [{ description: t[0], accept: { [t[1]]: ['.' + x] } }];
+    if (isImg(x)) { const first = x === 'jpeg' ? 'jpg' : x; opts.types = [first, ...IMG.filter(k => k !== first)].map(k => ({ description: TYPES[k][0], accept: { [TYPES[k][1]]: ['.' + k] } })); }
+    else if (t) opts.types = [{ description: t[0], accept: { [t[1]]: ['.' + x] } }];
     const fh = await window.showSaveFilePicker(opts);
-    await writeHandle(fh, blob); return fh.name;
+    let out = blob; const y = ext(fh.name).toLowerCase();
+    if (isImg(x) && isImg(y) && y !== x) out = await convert(blob, y === 'jpeg' ? 'jpg' : y);
+    await writeHandle(fh, out); return fh.name;
   }
+  /* téléphone : le navigateur ne laisse pas choisir le dossier ; on demande au moins le nom et, pour une image, le format */
+  function phoneDialog(blob, name) {
+    return new Promise(res => {
+      const x = ext(name).toLowerCase(), base = name.replace(/\.[^.]*$/, '');
+      const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(5,12,25,.6);display:flex;align-items:center;justify-content:center;padding:14px;font:15px system-ui,sans-serif';
+      w.innerHTML = `<div style="background:#fff;color:#16233a;border-radius:14px;max-width:440px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.45)"><h3 style="margin:0 0 10px">💾 Enregistrer sous</h3>
+        <label style="display:block;margin:6px 0 2px">Nom du fichier</label><input id="tsN" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:inherit">
+        <label style="display:block;margin:10px 0 2px">Format</label><select id="tsF" style="width:100%;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:inherit"></select>
+        <p style="margin:10px 0 0;color:#46546b;font-size:13px">Sur ce téléphone, le fichier va dans <b>Téléchargements</b> (Chrome ne laisse pas choisir le dossier). Vous pourrez ensuite le déplacer avec l'application Fichiers, ou l'envoyer avec 📤 Partager.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button id="tsC" style="border:1px solid #c9d3e3;background:#f3f6fb;border-radius:9px;padding:9px 14px;font:inherit">Annuler</button><button id="tsO" style="border:0;background:#16233a;color:#fff;border-radius:9px;padding:9px 16px;font:inherit;font-weight:700">Enregistrer</button></div></div>`;
+      document.body.append(w);
+      const n = w.querySelector('#tsN'), f = w.querySelector('#tsF'); n.value = base;
+      const opts = isImg(x) ? IMG : [x || 'bin']; opts.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = (TYPES[k] ? TYPES[k][0] : k.toUpperCase()) + ' (.' + k + ')'; f.append(o); }); f.value = x === 'jpeg' ? 'jpg' : (x || 'bin'); f.disabled = opts.length < 2;
+      w.querySelector('#tsC').onclick = () => { w.remove(); res(false); };
+      w.querySelector('#tsO').onclick = async () => { const k = f.value, nm = (n.value.trim() || base).replace(/[\\/:*?"<>|]+/g, '_') + (k === 'bin' ? '' : '.' + k); w.remove(); let out = blob; if (isImg(x) && k !== x) { try { out = await convert(blob, k); } catch (e) { } } dlBlob(out, nm); note('Enregistré dans Téléchargements : ' + nm); res(true); };
+    });
+  }
+  function dlBlob(blob, nm) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nm; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
   /* quand le navigateur refuse la fenêtre « Enregistrer sous » (traitement trop long après le clic), on propose un bouton */
   function askClick(blob, name) {
     return new Promise(res => {
@@ -59,7 +89,7 @@
       } catch (e) { console.warn('TSAVE dossier', e); }
       /* dossier indisponible : on demande */
     }
-    if (!canPick()) return null;
+    if (!canPick()) return mode === 'ask' && matchMedia('(pointer:coarse)').matches ? phoneDialog(blob, name) : null;
     try { const n = await pickSave(blob, name); if (n) note('Enregistré : ' + n); return true; }
     catch (e) {
       if (e && e.name === 'AbortError') return false;
@@ -92,5 +122,45 @@
     });
   }
   async function label() { const m = getMode(); if (m === 'dl' || !canPick()) return 'Téléchargements'; if (m === 'folder') { try { const d = await idb('get'); if (d) return 'dossier « ' + d.name + ' »'; } catch (e) { } } return 'demander à chaque fois'; }
-  window.TSAVE = { save, settings, label, getMode, setMode, canPick };
+  /* ---------- v77 : envoi par Bluetooth ---------- */
+  const LOCAL = location.hostname === '127.0.0.1' && location.port === '8765';
+  const origShare = navigator.share ? navigator.share.bind(navigator) : null, origCan = navigator.canShare ? navigator.canShare.bind(navigator) : null;
+  const b64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  async function bluetooth(files) {
+    files = [].concat(files || []).filter(Boolean); if (!files.length) return false;
+    if (LOCAL) { /* PC (version Windows) : l'Assistant de transfert Bluetooth de Windows */
+      let last = '';
+      for (let i = 0; i < files.length; i++) { const f = files[i]; const r = await fetch('/__bt', { method: 'POST', headers: { 'x-tasso': '1', 'x-name': encodeURIComponent(f.name || 'fichier'), 'x-last': i === files.length - 1 ? '1' : '0', 'content-type': 'text/plain' }, body: await b64(f) }); last = await r.text(); }
+      if (last === 'ok') note('Assistant Bluetooth ouvert : choisissez l\'appareil, puis « Parcourir » et collez (Ctrl+V) le chemin du fichier, déjà copié. Le dossier du fichier est aussi ouvert.');
+      else if (last === 'sansbluetooth') note('Ce PC n\'a pas l\'assistant Bluetooth : le fichier est dans le dossier ouvert, envoyez-le par clic droit › Envoyer vers › Périphérique Bluetooth.');
+      else note('Envoi Bluetooth impossible (' + last + ').');
+      return last === 'ok';
+    }
+    if (origShare && (!origCan || origCan({ files }))) { /* téléphone : la liste de partage d'Android, où se trouve Bluetooth */
+      note('Dans la liste qui s\'ouvre, choisissez « Bluetooth », puis l\'appareil.');
+      try { await origShare({ files }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; throw e; }
+    }
+    note('Bluetooth n\'est pas accessible depuis ce navigateur : enregistrez le fichier, puis faites clic droit › Envoyer vers › Périphérique Bluetooth (Windows).'); return false;
+  }
+  /* toutes les commandes « Partager » du logiciel passent par ce choix : applications, Bluetooth, enregistrer sous */
+  function chooser(data) {
+    return new Promise((res, rej) => {
+      const files = data.files || [];
+      const w = document.createElement('div'); w.className = 'tsave-share'; w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(5,12,25,.55);display:flex;align-items:flex-end;justify-content:center;font:15px system-ui,sans-serif';
+      const box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#16233a;border-radius:16px 16px 0 0;max-width:520px;width:100%;padding:14px 14px 18px;box-shadow:0 -10px 40px rgba(0,0,0,.4)';
+      box.innerHTML = `<div style="font-weight:700;margin:0 0 4px">📤 Partager</div><div style="color:#46546b;font-size:13px;margin:0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${files.map(f => f.name).join(', ').replace(/</g, '&lt;')}</div>`;
+      const mk = (ic, t, sub, f) => { const b = document.createElement('button'); b.style.cssText = 'display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:#f3f6fb;border-radius:10px;padding:11px 12px;margin:6px 0;font:inherit;cursor:pointer;color:inherit'; b.innerHTML = `<span style="font-size:22px">${ic}</span><span><b>${t}</b><br><small style="color:#46546b">${sub}</small></span>`; b.onclick = () => { w.remove(); f(); }; box.append(b); };
+      if (origShare && (!origCan || origCan(data))) mk('📱', 'Applications', 'WhatsApp, e-mail, Drive…', () => origShare(data).then(res, rej));
+      mk('📶', 'Bluetooth', LOCAL ? 'Assistant de transfert Bluetooth de Windows' : 'Vers un téléphone ou un ordinateur proche', () => bluetooth(files).then(() => res(), e => rej(e)));
+      mk('💾', 'Enregistrer sous…', 'Choisir le nom, le format et l\'emplacement', async () => { for (const f of files) { const r = await save(f, f.name, f.type); if (r === null) dlBlob(f, f.name); } res(); });
+      const c = document.createElement('button'); c.textContent = 'Annuler'; c.style.cssText = 'width:100%;border:0;background:none;padding:10px;font:inherit;color:#46546b;cursor:pointer'; c.onclick = () => { w.remove(); rej(new DOMException('Annulé', 'AbortError')); }; box.append(c);
+      w.onclick = e => { if (e.target === w) { w.remove(); rej(new DOMException('Annulé', 'AbortError')); } };
+      w.append(box); document.body.append(w);
+    });
+  }
+  try {
+    navigator.share = function (data) { if (data && data.files && data.files.length) return chooser(data); return origShare ? origShare(data) : Promise.reject(new DOMException('Partage indisponible', 'NotAllowedError')); };
+    navigator.canShare = function (data) { if (data && data.files && data.files.length) return true; return origCan ? origCan(data) : !!origShare; };
+  } catch (e) { }
+  window.TSAVE = { save, settings, label, getMode, setMode, canPick, bluetooth };
 })();

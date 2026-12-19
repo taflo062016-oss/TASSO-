@@ -2246,7 +2246,7 @@ function bindUI() {
   $('#wBlank').onclick = () => withBusy('Création…', async () => { const r = await addSource(await blankPdfBytes(), 'nouveau.pdf'); S.pages = r.pages; S.name = 'nouveau.pdf'; S.dirty = true; S.hist = []; S.fut = []; updUndo(); showDoc(); });
   $('#fileOpen').onchange = e => { const f = Array.from(e.target.files); e.target.value = ''; openFiles(f, 'replace'); };
   $('#btnSave').onclick = saveDoc; $('#btnShare').onclick = shareDoc; $('#btnPrint').onclick = printDoc;
-  $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
+  $('#btnUndo').onclick = () => tpdfUndo(); $('#btnRedo').onclick = () => tpdfRedo();
   $('#btnSearch').onclick = openSearch; $('#btnAbout').onclick = showAbout;
   $('#btnSide').onclick = () => toggleSide();
   $('#panelClose').onclick = () => { closePanel(); if (S.mode === 'convert' || S.mode === 'secure') setMode('read'); };
@@ -5419,6 +5419,11 @@ async function aEncodeImage(c, fmt, q, dpi) {
   b.set(px, img);
   return { ext: 'tif', mime: 'image/tiff', data: b };
 }
+
+/* v77 : Annuler / Rétablir agissent sur ce qu'on est en train de modifier (l'Atelier quand il est ouvert, sinon le document) */
+function tpdfUndo() { if (S.mode === 'atelier' && A.doc) { if (A.hist.length) aUndo(); else toast('Rien à annuler dans l\'Atelier'); return; } if (S.hist.length) undo(); else toast('Rien à annuler'); }
+function tpdfRedo() { if (S.mode === 'atelier' && A.doc) { if (A.fut.length) aRedo(); else toast('Rien à rétablir'); return; } if (S.fut.length) redo(); else toast('Rien à rétablir'); }
+window.tpdfUndo = tpdfUndo; window.tpdfRedo = tpdfRedo;
 </script>
 </body>
 </html>
